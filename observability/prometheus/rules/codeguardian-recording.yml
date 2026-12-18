@@ -1,0 +1,16 @@
+groups:
+  - name: codeguardian-kpis
+    interval: 30s
+    rules:
+      - record: codeguardian:gate_block_ratio:1h
+        expr: sum(increase(codeguardian_gate_decisions_total{decision="BLOCK"}[1h])) / sum(increase(codeguardian_gate_decisions_total[1h]))
+      - record: codeguardian:validator_rejection_ratio:1h
+        expr: sum(increase(codeguardian_validator_verdicts_total{verdict="rejected"}[1h])) / sum(increase(codeguardian_validator_verdicts_total[1h]))
+      - record: codeguardian:cost_usd_per_scan:1h
+        expr: sum(increase(codeguardian_llm_cost_usd_total[1h])) / sum(increase(codeguardian_scans_total[1h]))
+      - record: codeguardian:tokens_per_scan:1h
+        expr: sum(increase(codeguardian_llm_tokens_total[1h])) / sum(increase(codeguardian_scans_total[1h]))
+      - record: codeguardian:pr_gate_latency_seconds:p95_1h
+        expr: histogram_quantile(0.95, sum by (le) (rate(codeguardian_scan_duration_seconds_bucket{mode="pr"}[1h])))
+      - record: codeguardian:scan_failure_ratio:1h
+        expr: sum(increase(codeguardian_scans_total{outcome="failed"}[1h])) / sum(increase(codeguardian_scans_total[1h]))

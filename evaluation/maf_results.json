@@ -1,0 +1,32 @@
+{
+  "ai": false,
+  "maf_sequential": {
+    "decision": "block",
+    "reason": "11 critical/major findings",
+    "findings": 22,
+    "errors": [],
+    "agent_summary": null,
+    "agent_agrees": null,
+    "seconds": 4.3
+  },
+  "maf_concurrent": {
+    "decision": "block",
+    "reason": "11 critical/major findings",
+    "findings": 22,
+    "errors": [],
+    "agent_summary": null,
+    "agent_agrees": null,
+    "seconds": 4.1
+  },
+  "langgraph": {
+    "decision": "block",
+    "findings": 22,
+    "seconds": 4.3
+  },
+  "lines_of_code": {
+    "maf_workflows (evaluation/maf_workflow.py)": 123,
+    "maf_pr_gate_agent (services/pr_gate_agent/maf_agent.py)": 46,
+    "langgraph_graph (services/orchestrator/graph.py)": 388
+  },
+  "decisions_agree": true
+}

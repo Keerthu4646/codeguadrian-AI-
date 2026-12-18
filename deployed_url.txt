@@ -1,0 +1,1 @@
+﻿DEPLOYED_URL=https://cg-orchestrator-user10.purplebush-c9bda26f.westus3.azurecontainerapps.io

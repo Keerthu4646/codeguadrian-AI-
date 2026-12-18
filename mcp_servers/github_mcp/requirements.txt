@@ -1,0 +1,7 @@
+mcp<2
+pydantic
+prometheus-client
+opentelemetry-sdk
+opentelemetry-exporter-otlp-proto-http
+opentelemetry-instrumentation-asgi
+opentelemetry-instrumentation-httpx

@@ -1,0 +1,57 @@
+# CodeGuardian AI - alerts about the monitoring stack itself (Alertmanager, Grafana, ELK).
+# Routed to Slack by Alertmanager like the application alerts.
+groups:
+  - name: observability-stack-alerts
+    rules:
+      - alert: ObservabilityComponentDown
+        expr: up{job=~"alertmanager|grafana|elasticsearch"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.service }} is not reachable by Prometheus"
+          description: "{{ $labels.job }} target {{ $labels.instance }} has been down for 2 minutes."
+          runbook: "docker compose ps  then  docker compose logs --tail 100 {{ $labels.service }}"
+
+      - alert: SlackNotificationsFailing
+        expr: increase(alertmanager_notifications_failed_total{integration="slack"}[10m]) > 0
+        for: 1m
+        labels: {severity: warning, service: alertmanager}
+        annotations:
+          summary: "Alertmanager cannot deliver alerts to Slack"
+          description: "{{ $value | printf \"%.0f\" }} Slack notifications failed in the last 10 minutes. This alert may not reach Slack either: check http://localhost:19093."
+          runbook: "Check SLACK_WEBHOOK_URL in .env, then: docker compose up -d alertmanager  and  docker compose logs --tail 50 alertmanager"
+
+      # ---------------- ELK ----------------
+      - alert: ElasticsearchClusterRed
+        expr: elasticsearch_cluster_health_status{color="red"} == 1
+        for: 2m
+        labels: {severity: critical, service: elasticsearch}
+        annotations:
+          summary: "Elasticsearch cluster health is RED"
+          description: "At least one primary shard is unassigned: new log lines may be lost and Kibana searches fail."
+          runbook: "curl http://localhost:19200/_cluster/allocation/explain?pretty  (often: disk full)"
+
+      - alert: ElasticsearchExporterCannotReachCluster
+        expr: elasticsearch_cluster_health_up == 0
+        for: 2m
+        labels: {severity: critical, service: elasticsearch}
+        annotations:
+          summary: "Elasticsearch does not answer health checks"
+          runbook: "docker compose logs --tail 100 elasticsearch  (Docker needs about 6 GB RAM for the full stack)"
+
+      - alert: ElasticsearchDiskSpaceLow
+        expr: min by (name) (elasticsearch_filesystem_data_available_bytes / elasticsearch_filesystem_data_size_bytes) < 0.15
+        for: 10m
+        labels: {severity: warning, service: elasticsearch}
+        annotations:
+          summary: "Elasticsearch data disk has less than 15% free"
+          description: "Free space: {{ $value | humanizePercentage }}. At 5% Elasticsearch makes indices read-only and logs stop."
+          runbook: "Delete old log indices: curl -X DELETE http://localhost:19200/codeguardian-logs-YYYY.MM.DD"
+
+      - alert: ElasticsearchHeapHigh
+        expr: max by (name) (elasticsearch_jvm_memory_used_bytes{area="heap"} / elasticsearch_jvm_memory_max_bytes{area="heap"}) > 0.90
+        for: 10m
+        labels: {severity: warning, service: elasticsearch}
+        annotations:
+          summary: "Elasticsearch heap above 90%"
+          description: "Heap use {{ $value | humanizePercentage }}. Raise ES_JAVA_OPTS in docker-compose.yml if this persists."

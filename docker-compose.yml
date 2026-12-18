@@ -1,0 +1,274 @@
+# CodeGuardian AI - complete local stack: 9 application containers + full observability
+#   METRICS: Prometheus + Grafana   LOGS: Elasticsearch + Logstash + Kibana (ELK)   TRACES: OpenTelemetry + Jaeger
+#   docker compose up -d --build
+# Orchestrator API  http://localhost:18000/docs
+# Grafana           http://localhost:13000  (admin / admin)
+# Prometheus        http://localhost:19090
+# Alertmanager      http://localhost:19093  (alerts -> Slack, see SLACK.md)
+# Kibana            http://localhost:15601   (logs)
+# Jaeger            http://localhost:16686   (traces)
+# Elasticsearch     http://localhost:19200
+# Pushgateway       http://localhost:19091  |  cAdvisor http://localhost:18080
+# Host ports avoid 3000/8000/8001, which another application on this PC already uses.
+# Agents and MCP servers are internal only (reachable by the orchestrator, not from the host).
+# Slack: put SLACK_WEBHOOK_URL=https://hooks.slack.com/services/... in .env (SLACK.md). Without it the stack
+#        runs as before and simply sends nothing to Slack.
+
+# Slack incoming-webhook URLs (secrets: only in .env). CRITICAL and LOGS fall back to the main URL,
+# so one webhook = one channel for everything; set them to use separate channels.
+x-slack-env: &slack-env
+  SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-https://hooks.slack.com/services/NOT_CONFIGURED}
+  SLACK_WEBHOOK_URL_CRITICAL: ${SLACK_WEBHOOK_URL_CRITICAL:-${SLACK_WEBHOOK_URL:-https://hooks.slack.com/services/NOT_CONFIGURED}}
+  SLACK_WEBHOOK_URL_LOGS: ${SLACK_WEBHOOK_URL_LOGS:-${SLACK_WEBHOOK_URL:-https://hooks.slack.com/services/NOT_CONFIGURED}}
+
+x-app: &app
+  env_file:
+    - path: .env
+      required: false
+  restart: unless-stopped
+  environment:
+    SIMULATE_LLM_USAGE: "true"            # no LLM wired in yet: record estimated tokens for the cost panels
+    LLM_PRICE_PROMPT_PER_1K: "0.00015"    # placeholder: set to your Azure OpenAI model prices
+    LLM_PRICE_COMPLETION_PER_1K: "0.0006"
+    SCANNER_A2A_URL: http://scanner-agent:8000
+    VALIDATOR_A2A_URL: http://validator-agent:8000
+    REPORT_A2A_URL: http://report-agent:8000
+    REPORT_VALIDATOR_A2A_URL: http://report-validator:8000
+    PRGATE_A2A_URL: http://pr-gate-agent:8000
+    REPO_MCP_URL: http://repo-mcp:8000/mcp
+    ANALYSIS_MCP_URL: http://analysis-mcp:8000/mcp
+    GITHUB_MCP_URL: http://github-mcp:8000/mcp
+    LOGSTASH_HOST: logstash               # JSON logs -> Logstash -> Elasticsearch -> Kibana
+    LOGSTASH_PORT: "5000"
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318   # OpenTelemetry traces -> Jaeger
+
+services:
+  # ---------------- Application ----------------
+  orchestrator:
+    <<: *app
+    build: { context: ., dockerfile: services/orchestrator/Dockerfile }
+    ports: ["18000:8000"]
+    volumes: ["orchestrator-data:/data"]          # long-term memory (suppressions)
+    depends_on: [scanner-agent, validator-agent, report-agent, report-validator, pr-gate-agent]
+  scanner-agent:
+    <<: *app
+    build: { context: ., dockerfile: services/scanner_agent/Dockerfile }
+    depends_on: [analysis-mcp, repo-mcp]
+  validator-agent:
+    <<: *app
+    build: { context: ., dockerfile: services/validator_agent/Dockerfile }
+    depends_on: [repo-mcp]
+  report-agent:
+    <<: *app
+    build: { context: ., dockerfile: services/report_agent/Dockerfile }
+  report-validator:
+    <<: *app
+    build: { context: ., dockerfile: services/report_validator_agent/Dockerfile }
+  pr-gate-agent:
+    <<: *app
+    build: { context: ., dockerfile: services/pr_gate_agent/Dockerfile }
+  repo-mcp:
+    <<: *app
+    build: { context: ., dockerfile: mcp_servers/repo_mcp/Dockerfile }
+    volumes: ["./evaluation:/work:ro"]           # seeded_repo, clean_repo, fixture_repo
+  analysis-mcp:
+    <<: *app
+    build: { context: ., dockerfile: mcp_servers/analysis_mcp/Dockerfile }
+    volumes: ["./evaluation:/work:ro"]
+  github-mcp:
+    <<: *app
+    build: { context: ., dockerfile: mcp_servers/github_mcp/Dockerfile }
+
+  # Background scans so the dashboards have data. Stop with: docker compose stop loadgen
+  loadgen:
+    build: ./observability/loadgen
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      ORCHESTRATOR_URL: http://orchestrator:8000
+      LOADGEN_INTERVAL_SECONDS: "15"
+    depends_on: [orchestrator]
+    restart: unless-stopped
+
+  # ---------------- Monitoring ----------------
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-lifecycle
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/prometheus/rules:/etc/prometheus/rules:ro
+      - prometheus-data:/prometheus
+    ports: ["19090:9090"]
+    depends_on: [alertmanager]
+    restart: unless-stopped
+
+  # Receives firing alerts from Prometheus, groups / de-duplicates / silences them and posts them to Slack.
+  # The start command writes the webhook URLs from .env to files read by alertmanager.yml (api_url_file),
+  # so the secret is never stored in the config file.
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    environment: *slack-env
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        mkdir -p /tmp/slack
+        printf '%s' "$$SLACK_WEBHOOK_URL" > /tmp/slack/default
+        printf '%s' "$$SLACK_WEBHOOK_URL_CRITICAL" > /tmp/slack/critical
+        exec /bin/alertmanager --config.file=/etc/alertmanager/alertmanager.yml \
+          --storage.path=/alertmanager --web.external-url=http://localhost:19093
+    volumes:
+      - ./observability/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./observability/alertmanager/templates:/etc/alertmanager/templates:ro
+      - alertmanager-data:/alertmanager           # silences and notification log survive restarts
+    ports: ["19093:9093"]
+    restart: unless-stopped
+
+  pushgateway:
+    image: prom/pushgateway:v1.11.1
+    ports: ["19091:9091"]
+    restart: unless-stopped
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    privileged: true
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    ports: ["18080:8080"]
+    restart: unless-stopped
+
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    command: ["--path.rootfs=/host"]
+    volumes: ["/:/host:ro"]
+    restart: unless-stopped
+
+  # One-shot: downloads dashboards 16110, 14282, 1860 from grafana.com (vendored fallback)
+  dashboard-import:
+    image: python:3.11-slim
+    command: ["python", "/import/import_dashboards.py", "/out"]
+    volumes:
+      - ./observability/grafana/dashboard-import:/import:ro
+      - grafana-community-dashboards:/out
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    environment:
+      <<: *slack-env                            # used by provisioning/alerting/slack-contact-points.yml
+      GF_SERVER_ROOT_URL: http://localhost:13000  # links in Slack messages point here
+      GF_UNIFIED_ALERTING_ENABLED: "true"
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/codeguardian/codeguardian-kpis.json
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards/codeguardian:/var/lib/grafana/dashboards/codeguardian:ro
+      - grafana-community-dashboards:/var/lib/grafana/dashboards/community:ro
+      - grafana-data:/var/lib/grafana
+    ports: ["13000:3000"]
+    depends_on:
+      prometheus: { condition: service_started }
+      dashboard-import: { condition: service_completed_successfully }
+      elasticsearch: { condition: service_started }   # log-based alert rules query Elasticsearch
+    restart: unless-stopped
+
+  # ---------------- Logs: ELK ----------------
+  elasticsearch:
+    image: elasticsearch:8.17.0
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"           # local demo only: no login
+      xpack.security.enrollment.enabled: "false"
+      ES_JAVA_OPTS: "-Xms1g -Xmx1g"
+    volumes: ["es-data:/usr/share/elasticsearch/data"]
+    ports: ["19200:9200"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200/_cluster/health | grep -qv '\"status\":\"red\"'"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+    restart: unless-stopped
+
+  logstash:
+    image: logstash:8.17.0
+    environment:
+      <<: *slack-env                            # ERROR/CRITICAL log lines -> Slack (pipeline/logstash.conf)
+      XPACK_MONITORING_ENABLED: "false"
+      LS_JAVA_OPTS: "-Xms512m -Xmx512m"
+      PIPELINE_WORKERS: "1"                     # one worker: exact Slack throttling (plenty for this log volume)
+      SLACK_LOG_THROTTLE_SECONDS: ${SLACK_LOG_THROTTLE_SECONDS:-300}
+    volumes:
+      - ./observability/logstash/pipeline:/usr/share/logstash/pipeline:ro
+      - ./observability/logstash/templates:/usr/share/logstash/templates:ro
+      - ./observability/logstash/scripts:/usr/share/logstash/scripts:ro
+    depends_on:
+      elasticsearch: { condition: service_healthy }
+    restart: unless-stopped
+
+  kibana:
+    image: kibana:8.17.0
+    environment:
+      ELASTICSEARCH_HOSTS: '["http://elasticsearch:9200"]'
+      SERVER_PUBLICBASEURL: http://localhost:15601  # links in Kibana alert messages
+      # Kibana alerting (optional Slack rule) needs an encryption key of 32+ characters. Demo value: override in .env
+      XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY: ${KIBANA_ENCRYPTION_KEY:-codeguardian-local-demo-key-change-me-0123456789}
+    ports: ["15601:5601"]
+    depends_on:
+      elasticsearch: { condition: service_healthy }
+    restart: unless-stopped
+
+  # One-shot: creates the Kibana data view, saved searches and the "CodeGuardian AI - Logs" dashboard
+  kibana-setup:
+    image: python:3.11-slim
+    command: ["python", "/setup/setup_kibana.py"]
+    environment:
+      <<: *slack-env
+      KIBANA_URL: http://kibana:5601
+      ES_URL: http://elasticsearch:9200
+      KIBANA_SLACK_ALERTS: ${KIBANA_SLACK_ALERTS:-false}   # true: Kibana rule + Slack connector (starts a 30-day trial)
+    volumes: ["./observability/kibana:/setup:ro"]
+    depends_on: [kibana]
+
+  # Elasticsearch health/heap/disk as Prometheus metrics -> ELK alerts in Slack via Alertmanager
+  elasticsearch-exporter:
+    image: quay.io/prometheuscommunity/elasticsearch-exporter:v1.9.0
+    command: ["--es.uri=http://elasticsearch:9200"]
+    depends_on:
+      elasticsearch: { condition: service_healthy }
+    restart: unless-stopped
+
+  # ---------------- Slack test (on demand) ----------------
+  # docker compose run --rm slack-test     (webhook, Alertmanager and Logstash paths; see SLACK.md)
+  slack-test:
+    image: python:3.11-slim
+    profiles: [tools]                           # not started by "docker compose up"
+    command: ["python", "/slack/test_slack.py"]
+    environment:
+      <<: *slack-env
+      ALERTMANAGER_URL: http://alertmanager:9093
+      LOGSTASH_HOST: logstash
+      LOGSTASH_PORT: "5000"
+    volumes: ["./observability/slack:/slack:ro"]
+
+  # ---------------- Traces ----------------
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"            # receives OpenTelemetry (OTLP) on 4317/4318
+      MEMORY_MAX_TRACES: "5000"                 # in-memory store: traces reset on restart
+    ports: ["16686:16686"]                       # Jaeger UI
+    restart: unless-stopped
+
+volumes:
+  orchestrator-data:
+  es-data:
+  prometheus-data:
+  alertmanager-data:
+  grafana-data:
+  grafana-community-dashboards:

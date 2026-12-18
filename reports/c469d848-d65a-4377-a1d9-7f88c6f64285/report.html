@@ -1,0 +1,222 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>CodeGuardian AI report – seeded_repo</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#101828}
+h1{margin-bottom:0} h2{border-bottom:1px solid #eaecf0;padding-bottom:4px;margin-top:32px}
+table{border-collapse:collapse} td,th{border:1px solid #eaecf0;padding:6px 12px;text-align:center}
+.sev td{min-width:80px} .muted{color:#667085;font-size:13px}
+.card{border:1px solid #eaecf0;border-left:5px solid;border-radius:6px;padding:12px 16px;margin:12px 0}
+.hdr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{color:#fff;border-radius:10px;padding:1px 8px;font-size:12px} .grey{background:#667085}
+pre{background:#f9fafb;border:1px solid #eaecf0;padding:8px;overflow-x:auto;font-size:13px}
+.gate{font-size:18px;padding:8px 12px;border-radius:6px;display:inline-block}
+.gate.block{background:#fee4e2} .gate.approve,.gate.approve_with_warnings{background:#dcfae6}
+</style></head><body>
+<h1>CodeGuardian AI – Code Review Report</h1>
+<p class="muted">seeded_repo @ main · 2026-12-18 04:54 UTC · scan c469d848-d65a-4377-a1d9-7f88c6f64285</p>
+<p class="gate block">PR gate: <b>BLOCK</b></p>
+<h2>1. Executive summary</h2>
+<p>Overall risk: <b>High</b> · 22 findings</p>
+<table class="sev"><tr><td style="color:#b42318"><b>8</b><br>critical</td><td style="color:#c4320a"><b>3</b><br>major</td><td style="color:#b54708"><b>5</b><br>minor</td><td style="color:#475467"><b>6</b><br>info</td></tr></table>
+<h2>2. Scope and method</h2>
+<p>Files scanned: 11 · Tools: run_bandit, run_linter, run_dependency_audit, run_secret_scan
+ · Model: none · Knowledge sources: 8</p>
+<h2>3. Findings overview</h2>
+<table><tr><th></th><th>critical</th><th>major</th><th>minor</th><th>info</th></tr><tr><th>vulnerability</th><td>8</td><td>2</td><td>4</td><td>0</td></tr><tr><th>bug</th><td>0</td><td>1</td><td>1</td><td>0</td></tr><tr><th>error</th><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th>code smell</th><td>0</td><td>0</td><td>0</td><td>6</td></tr></table>
+<p>Since the last scan: <b>22</b> new · <b>0</b> existing · <b>0</b> fixed
+</p>
+<p><b>Top risky files</b></p><ol><li>app/utils/shell.py <span class="muted">(risk 24)</span></li><li>app/config.py <span class="muted">(risk 20)</span></li><li>app/db/users.py <span class="muted">(risk 20)</span></li><li>app/serialization.py <span class="muted">(risk 17)</span></li><li>app/admin.py <span class="muted">(risk 12)</span></li></ol>
+<h2>4. Detailed findings</h2><div class="card" style="border-left-color:#b42318">
+<div class="hdr"><b>CG-0002: subprocess call with shell=True identified, security issue.</b>
+<span class="pill" style="background:#b42318">critical</span>
+<span class="pill grey">vulnerability</span><span class="pill" style="background:#1570ef">new</span></div>
+<div class="muted">app/admin.py, lines 8–8</div>
+<pre>return subprocess.call(&quot;python reports/&quot; + name + &quot;.py&quot;, shell=True)</pre>
+<p>subprocess call with shell=True identified, security issue.</p>
+<p><b>Suggested fix:</b> See https://bandit.readthedocs.io/en/1.9.4/plugins/b602_subprocess_popen_with_shell_equals_true.html</p>
+<div class="muted">CWE-78 · A03:2021 · bandit:B602</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/78.html">https://cwe.mitre.org/data/definitions/78.html</a></div></div><div class="card" style="border-left-color:#b42318">
+<div class="hdr"><b>CG-0003: Possible hardcoded password: &#x27;admi****&#x27;</b>
+<span class="pill" style="background:#b42318">critical</span>
+<span class="pill grey">vulnerability</span><span class="pill" style="background:#1570ef">new</span></div>
+<div class="muted">app/config.py, lines 7–7</div>
+<pre>password = &quot;admi****&quot;</pre>
+<p>Possible hardcoded password: &#x27;admi****&#x27;</p>
+<p><b>Suggested fix:</b> See https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html</p>
+<div class="muted">CWE-259 · A07:2021 · bandit:B105</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/798.html">https://cwe.mitre.org/data/definitions/798.html</a> · remediation/secrets-crypto-deserialisation-fixes.md</div></div><div class="card" style="border-left-color:#b42318">
+<div class="hdr"><b>CG-0004: Hard-coded secret: Found a Stripe Access Token, posing a risk to payment processing services and sensitive financial data.</b>
+<span class="pill" style="background:#b42318">critical</span>
+<span class="pill grey">vulnerability</span><span class="pill" style="background:#1570ef">new</span></div>
+<div class="muted">app/config.py, lines 8–8</div>
+<pre>PAYMENT_API_KEY = &quot;sk_l*************************************&quot;</pre>
+<p>A credential is stored in source code, where anyone with repository access can read it.</p>
+<p><b>Suggested fix:</b> Remove the secret, rotate it, and load it from Azure Key Vault or an environment variable.</p>
+<div class="muted">CWE-798 · A07:2021 · gitleaks:stripe-access-token</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/798.html">https://cwe.mitre.org/data/definitions/798.html</a> · remediation/secrets-crypto-deserialisation-fixes.md</div></div><div class="card" style="border-left-color:#b42318">
+<div class="hdr"><b>CG-0005: Possible SQL injection vector through string-based query construction.</b>
+<span class="pill" style="background:#b42318">critical</span>
+<span class="pill grey">vulnerability</span><span class="pill" style="background:#1570ef">new</span></div>
+<div class="muted">app/db/users.py, lines 9–9</div>
+<pre>query = &quot;SELECT * FROM users WHERE name = &#x27;%s&#x27;&quot; % name</pre>
+<p>Possible SQL injection vector through string-based query construction.</p>
+<p><b>Suggested fix:</b> See https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html</p>
+<div class="muted">CWE-89 · A03:2021 · bandit:B608</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/89.html">https://cwe.mitre.org/data/definitions/89.html</a> · remediation/sql-and-command-injection-fixes.md</div></div><div class="card" style="border-left-color:#b42318">
+<div class="hdr"><b>CG-0006: Possible SQL injection vector through string-based query construction.</b>
+<span class="pill" style="background:#b42318">critical</span>
+<span class="pill grey">vulnerability</span><span class="pill" style="background:#1570ef">new</span></div>
+<div class="muted">app/db/users.py, lines 17–17</div>
+<pre>conn.execute(f&quot;DELETE FROM users WHERE id = {user_id}&quot;)</pre>
+<p>Possible SQL injection vector through string-based query construction.</p>
+<p><b>Suggested fix:</b> See https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html</p>
+<div class="muted">CWE-89 · A03:2021 · bandit:B608</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/89.html">https://cwe.mitre.org/data/definitions/89.html</a> · remediation/sql-and-command-injection-fixes.md</div></div><div class="card" style="border-left-color:#b42318">
+<div class="hdr"><b>CG-0016: Pickle and modules that wrap it can be unsafe when used to deserialize untrusted data, possible security issue.</b>
+<span class="pill" style="background:#b42318">critical</span>
+<span class="pill grey">vulnerability</span><span class="pill" style="background:#1570ef">new</span></div>
+<div class="muted">app/serialization.py, lines 7–7</div>
+<pre>return pickle.loads(blob)</pre>
+<p>Pickle and modules that wrap it can be unsafe when used to deserialize untrusted data, possible security issue.</p>
+<p><b>Suggested fix:</b> See https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_calls.html#b301-pickle</p>
+<div class="muted">CWE-502 · A08:2021 · bandit:B301</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/502.html">https://cwe.mitre.org/data/definitions/502.html</a></div></div><div class="card" style="border-left-color:#b42318">
+<div class="hdr"><b>CG-0019: Starting a process with a shell, possible injection detected, security issue.</b>
+<span class="pill" style="background:#b42318">critical</span>
+<span class="pill grey">vulnerability</span><span class="pill" style="background:#1570ef">new</span></div>
+<div class="muted">app/utils/shell.py, lines 7–7</div>
+<pre>return os.system(&quot;ping -c 1 &quot; + host)</pre>
+<p>Starting a process with a shell, possible injection detected, security issue.</p>
+<p><b>Suggested fix:</b> See https://bandit.readthedocs.io/en/1.9.4/plugins/b605_start_process_with_a_shell.html</p>
+<div class="muted">CWE-78 · A03:2021 · bandit:B605</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/78.html">https://cwe.mitre.org/data/definitions/78.html</a></div></div><div class="card" style="border-left-color:#b42318">
+<div class="hdr"><b>CG-0020: subprocess call with shell=True identified, security issue.</b>
+<span class="pill" style="background:#b42318">critical</span>
+<span class="pill grey">vulnerability</span><span class="pill" style="background:#1570ef">new</span></div>
+<div class="muted">app/utils/shell.py, lines 11–11</div>
+<pre>return subprocess.run(&quot;tar -czf backup.tgz &quot; + folder, shell=True)</pre>
+<p>subprocess call with shell=True identified, security issue.</p>
+<p><b>Suggested fix:</b> See https://bandit.readthedocs.io/en/1.9.4/plugins/b602_subprocess_popen_with_shell_equals_true.html</p>
+<div class="muted">CWE-78 · A03:2021 · bandit:B602</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/78.html">https://cwe.mitre.org/data/definitions/78.html</a></div></div><div class="card" style="border-left-color:#c4320a">
+<div class="hdr"><b>CG-0008: Do not use mutable data structures for parameter defaults</b>
+<span class="pill" style="background:#c4320a">major</span>
+<span class="pill grey">bug</span><span class="pill" style="background:#1570ef">new</span></div>
+<div class="muted">app/orders.py, lines 29–29</div>
+<pre>def add_item(item, basket=[]):</pre>
+<p>Do not use mutable data structures for parameter defaults</p>
+<p><b>Suggested fix:</b> Use None as the default and create the list/dict inside the function.</p>
+<div class="muted">ruff:B006</div></div><div class="card" style="border-left-color:#c4320a">
+<div class="hdr"><b>CG-0017: Use of weak MD5 hash for security. Consider usedforsecurity=False</b>
+<span class="pill" style="background:#c4320a">major</span>
+<span class="pill grey">vulnerability</span><span class="pill" style="background:#1570ef">new</span></div>
+<div class="muted">app/serialization.py, lines 11–11</div>
+<pre>return hashlib.md5(pw.encode()).hexdigest()</pre>
+<p>Use of weak MD5 hash for security. Consider usedforsecurity=False</p>
+<p><b>Suggested fix:</b> See https://bandit.readthedocs.io/en/1.9.4/plugins/b324_hashlib.html</p>
+<div class="muted">CWE-327 · A02:2021 · bandit:B324</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/328.html">https://cwe.mitre.org/data/definitions/328.html</a></div></div><div class="card" style="border-left-color:#c4320a">
+<div class="hdr"><b>CG-0022: Vulnerable dependency pyyaml 5.3 (4 known issues)</b>
+<span class="pill" style="background:#c4320a">major</span>
+<span class="pill grey">vulnerability</span><span class="pill" style="background:#1570ef">new</span></div>
+<div class="muted">requirements.txt, lines 1–1</div>
+<pre>pyyaml==5.3</pre>
+<p>pyyaml 5.3 has known vulnerabilities: CVE-2020-14343, CVE-2020-1747, CVE-2025-50460.</p>
+<p><b>Suggested fix:</b> Upgrade pyyaml to 5.4 or later.</p>
+<div class="muted">CWE-1395 · A06:2021 · pip-audit:PYSEC-2020-96</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/1395.html">https://cwe.mitre.org/data/definitions/1395.html</a></div></div><div class="card" style="border-left-color:#b54708">
+<div class="hdr"><b>CG-0001: Consider possible security implications associated with the subprocess module.</b>
+<span class="pill" style="background:#b54708">minor</span>
+<span class="pill grey">vulnerability</span><span class="pill" style="background:#1570ef">new</span></div>
+<div class="muted">app/admin.py, lines 4–4</div>
+<pre>import subprocess</pre>
+<p>Consider possible security implications associated with the subprocess module.</p>
+<p><b>Suggested fix:</b> See https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b404-import-subprocess</p>
+<div class="muted">CWE-78 · A03:2021 · bandit:B404</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/78.html">https://cwe.mitre.org/data/definitions/78.html</a></div></div><div class="card" style="border-left-color:#b54708">
+<div class="hdr"><b>CG-0007: Use a context manager for opening files</b>
+<span class="pill" style="background:#b54708">minor</span>
+<span class="pill grey">bug</span><span class="pill" style="background:#1570ef">new</span></div>
+<div class="muted">app/orders.py, lines 20–20</div>
+<pre>f = open(path)</pre>
+<p>Use a context manager for opening files</p>
+<p><b>Suggested fix:</b> Open the file with a &quot;with&quot; block so it is always closed.</p>
+<div class="muted">ruff:SIM115</div></div><div class="card" style="border-left-color:#b54708">
+<div class="hdr"><b>CG-0015: Consider possible security implications associated with pickle module.</b>
+<span class="pill" style="background:#b54708">minor</span>
+<span class="pill grey">vulnerability</span><span class="pill" style="background:#1570ef">new</span></div>
+<div class="muted">app/serialization.py, lines 3–3</div>
+<pre>import pickle</pre>
+<p>Consider possible security implications associated with pickle module.</p>
+<p><b>Suggested fix:</b> See https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b403-import-pickle</p>
+<div class="muted">CWE-502 · A08:2021 · bandit:B403</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/502.html">https://cwe.mitre.org/data/definitions/502.html</a></div></div><div class="card" style="border-left-color:#b54708">
+<div class="hdr"><b>CG-0018: Consider possible security implications associated with the subprocess module.</b>
+<span class="pill" style="background:#b54708">minor</span>
+<span class="pill grey">vulnerability</span><span class="pill" style="background:#1570ef">new</span></div>
+<div class="muted">app/utils/shell.py, lines 3–3</div>
+<pre>import subprocess</pre>
+<p>Consider possible security implications associated with the subprocess module.</p>
+<p><b>Suggested fix:</b> See https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b404-import-subprocess</p>
+<div class="muted">CWE-78 · A03:2021 · bandit:B404</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/78.html">https://cwe.mitre.org/data/definitions/78.html</a></div></div><div class="card" style="border-left-color:#b54708">
+<div class="hdr"><b>CG-0021: Starting a process with a partial executable path</b>
+<span class="pill" style="background:#b54708">minor</span>
+<span class="pill grey">vulnerability</span><span class="pill" style="background:#1570ef">new</span></div>
+<div class="muted">app/utils/shell.py, lines 16–16</div>
+<pre>return subprocess.run([&quot;ls&quot;, &quot;-l&quot;, folder], check=True)</pre>
+<p>Starting a process with a partial executable path</p>
+<p><b>Suggested fix:</b> See https://bandit.readthedocs.io/en/1.9.4/plugins/b607_start_process_with_partial_path.html</p>
+<div class="muted">CWE-78 · A03:2021 · bandit:B607</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/78.html">https://cwe.mitre.org/data/definitions/78.html</a></div></div><div class="card" style="border-left-color:#475467">
+<div class="hdr"><b>CG-0009: `json` imported but unused</b>
+<span class="pill" style="background:#475467">info</span>
+<span class="pill grey">code smell</span><span class="pill" style="background:#1570ef">new</span></div>
+<div class="muted">app/reports.py, lines 2–2</div>
+<pre>import json</pre>
+<p>`json` imported but unused</p>
+<p><b>Suggested fix:</b> Remove the unused import.</p>
+<div class="muted">ruff:F401</div></div><div class="card" style="border-left-color:#475467">
+<div class="hdr"><b>CG-0010: Local variable `unused_total` is assigned to but never used</b>
+<span class="pill" style="background:#475467">info</span>
+<span class="pill grey">code smell</span><span class="pill" style="background:#1570ef">new</span></div>
+<div class="muted">app/reports.py, lines 7–7</div>
+<pre>unused_total = len(data)</pre>
+<p>Local variable `unused_total` is assigned to but never used</p>
+<p><b>Suggested fix:</b> Remove the unused variable or use it.</p>
+<div class="muted">ruff:F841</div></div><div class="card" style="border-left-color:#475467">
+<div class="hdr"><b>CG-0011: Too many parameters in function definition (8 &gt; 5)</b>
+<span class="pill" style="background:#475467">info</span>
+<span class="pill grey">code smell</span><span class="pill" style="background:#1570ef">new</span></div>
+<div class="muted">app/reports.py, lines 15–15</div>
+<pre>def build_report(title, rows, author, date, fmt, footer, logo, colour):</pre>
+<p>Too many parameters in function definition (8 &gt; 5)</p>
+<p><b>Suggested fix:</b> Group related parameters into an object or dataclass.</p>
+<div class="muted">ruff:PLR0913</div></div><div class="card" style="border-left-color:#475467">
+<div class="hdr"><b>CG-0012: Try, Except, Pass detected.</b>
+<span class="pill" style="background:#475467">info</span>
+<span class="pill grey">code smell</span><span class="pill" style="background:#1570ef">new</span></div>
+<div class="muted">app/reports.py, lines 26–27</div>
+<pre>except:
+        pass</pre>
+<p>Try, Except, Pass detected.</p>
+<p><b>Suggested fix:</b> See https://bandit.readthedocs.io/en/1.9.4/plugins/b110_try_except_pass.html</p>
+<div class="muted">CWE-703 · bandit:B110</div></div><div class="card" style="border-left-color:#475467">
+<div class="hdr"><b>CG-0013: Use a single `if` statement instead of nested `if` statements</b>
+<span class="pill" style="background:#475467">info</span>
+<span class="pill grey">code smell</span><span class="pill" style="background:#1570ef">new</span></div>
+<div class="muted">app/reports.py, lines 36–40</div>
+<pre>if order:</pre>
+<p>Use a single `if` statement instead of nested `if` statements</p>
+<p><b>Suggested fix:</b> Combine the nested conditions or return early.</p>
+<div class="muted">ruff:SIM102</div></div><div class="card" style="border-left-color:#475467">
+<div class="hdr"><b>CG-0014: Too many statements (49 &gt; 30)</b>
+<span class="pill" style="background:#475467">info</span>
+<span class="pill grey">code smell</span><span class="pill" style="background:#1570ef">new</span></div>
+<div class="muted">app/reports.py, lines 61–61</div>
+<pre>def process_everything(rows):</pre>
+<p>Too many statements (49 &gt; 30)</p>
+<p><b>Suggested fix:</b> Split the function into smaller functions.</p>
+<div class="muted">ruff:PLR0915</div></div>
+<h2>5. Suppressed and rejected findings</h2>
+<p><b>Suppressed by developer feedback</b></p><ul><li>None</li></ul>
+<p><b>Rejected by the Code Validation Agent</b></p><ul><li>None</li></ul>
+<h2>6. Dependency and secret scan</h2>
+<p>Vulnerable dependencies: CG-0022<br>
+Secrets (masked in evidence): CG-0003, CG-0004</p>
+<h2>7. Code quality</h2><p>6 code-smell findings: CG-0009, CG-0010, CG-0011, CG-0012, CG-0013, CG-0014</p>
+<h2>8. Recommendations</h2>
+<p><b>Fix first</b> (critical/major): CG-0002, CG-0003, CG-0004, CG-0005, CG-0006, CG-0016, CG-0019, CG-0020, CG-0008, CG-0017, CG-0022<br>
+<b>Fix next</b> (minor): CG-0001, CG-0007, CG-0015, CG-0018, CG-0021<br>
+<b>Backlog</b> (code quality): CG-0009, CG-0010, CG-0011, CG-0012, CG-0013, CG-0014</p>
+<h2>9. Validation record</h2>
+<p>Report Validation Agent: <b>approved</b> · 9 checks
+</p>
+<p class="muted">Appendix: the full structured data is in report.json.</p>
+</body></html>

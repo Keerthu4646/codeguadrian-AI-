@@ -1,0 +1,618 @@
+{
+  "report_version": "1.0",
+  "executive_summary": {
+    "repository": "seeded_repo",
+    "ref": "main",
+    "mode": "pr",
+    "scan_id": "13b50eb2-5557-4523-a55e-cbc457085419",
+    "scan_date": "2026-12-18 04:56 UTC",
+    "tools": [
+      "run_bandit",
+      "run_linter",
+      "run_dependency_audit",
+      "run_secret_scan"
+    ],
+    "model": null,
+    "overall_risk": "High",
+    "total_findings": 22,
+    "counts_by_severity": {
+      "critical": 8,
+      "major": 3,
+      "minor": 5,
+      "info": 6
+    },
+    "counts_by_category": {
+      "vulnerability": 14,
+      "bug": 2,
+      "error": 0,
+      "code_smell": 6
+    },
+    "gate_result": "block",
+    "scan_errors": []
+  },
+  "scope_and_method": {
+    "files_scanned": 11,
+    "tools": [
+      "run_bandit",
+      "run_linter",
+      "run_dependency_audit",
+      "run_secret_scan"
+    ],
+    "model": null,
+    "knowledge_sources": [
+      "https://cwe.mitre.org/data/definitions/1395.html",
+      "https://cwe.mitre.org/data/definitions/328.html",
+      "https://cwe.mitre.org/data/definitions/502.html",
+      "https://cwe.mitre.org/data/definitions/78.html",
+      "https://cwe.mitre.org/data/definitions/798.html",
+      "https://cwe.mitre.org/data/definitions/89.html",
+      "remediation/secrets-crypto-deserialisation-fixes.md",
+      "remediation/sql-and-command-injection-fixes.md"
+    ],
+    "limits": {
+      "MAX_FILES": "20",
+      "SCAN_TIMEOUT_SECONDS": "600",
+      "MAX_TOKENS_PER_SCAN": "0"
+    }
+  },
+  "findings_overview": {
+    "by_category_and_severity": {
+      "vulnerability": {
+        "critical": 8,
+        "major": 2,
+        "minor": 4,
+        "info": 0
+      },
+      "bug": {
+        "critical": 0,
+        "major": 1,
+        "minor": 1,
+        "info": 0
+      },
+      "error": {
+        "critical": 0,
+        "major": 0,
+        "minor": 0,
+        "info": 0
+      },
+      "code_smell": {
+        "critical": 0,
+        "major": 0,
+        "minor": 0,
+        "info": 6
+      }
+    },
+    "changes_since_last_scan": {
+      "new": 0,
+      "existing": 22,
+      "fixed": 0,
+      "reopened": 0
+    },
+    "fixed_since_last_scan": [],
+    "top_risky_files": [
+      {
+        "file": "app/utils/shell.py",
+        "risk_score": 24
+      },
+      {
+        "file": "app/config.py",
+        "risk_score": 20
+      },
+      {
+        "file": "app/db/users.py",
+        "risk_score": 20
+      },
+      {
+        "file": "app/serialization.py",
+        "risk_score": 17
+      },
+      {
+        "file": "app/admin.py",
+        "risk_score": 12
+      }
+    ]
+  },
+  "detailed_findings": [
+    {
+      "category": "vulnerability",
+      "severity": "critical",
+      "title": "subprocess call with shell=True identified, security issue.",
+      "file_path": "app/admin.py",
+      "start_line": 8,
+      "end_line": 8,
+      "evidence": "return subprocess.call(\"python reports/\" + name + \".py\", shell=True)",
+      "explanation": "subprocess call with shell=True identified, security issue.",
+      "rule_id": "bandit:B602",
+      "cwe": "CWE-78",
+      "suggested_fix": "See https://bandit.readthedocs.io/en/1.9.4/plugins/b602_subprocess_popen_with_shell_equals_true.html",
+      "id": "CG-0002",
+      "fingerprint": "0e883a016ff38271e234",
+      "validated": false,
+      "change": "existing",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/78.html"
+      ],
+      "owasp": "A03:2021"
+    },
+    {
+      "category": "vulnerability",
+      "severity": "critical",
+      "title": "Possible hardcoded password: 'admi****'",
+      "file_path": "app/config.py",
+      "start_line": 7,
+      "end_line": 7,
+      "evidence": "password = \"admi****\"",
+      "explanation": "Possible hardcoded password: 'admi****'",
+      "rule_id": "bandit:B105",
+      "cwe": "CWE-259",
+      "suggested_fix": "See https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html",
+      "id": "CG-0003",
+      "fingerprint": "782cf40baabd024949c9",
+      "validated": false,
+      "change": "existing",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/798.html",
+        "remediation/secrets-crypto-deserialisation-fixes.md"
+      ],
+      "owasp": "A07:2021"
+    },
+    {
+      "category": "vulnerability",
+      "severity": "critical",
+      "title": "Hard-coded secret: Found a Stripe Access Token, posing a risk to payment processing services and sensitive financial data.",
+      "file_path": "app/config.py",
+      "start_line": 8,
+      "end_line": 8,
+      "evidence": "PAYMENT_API_KEY = \"sk_l*************************************\"",
+      "explanation": "A credential is stored in source code, where anyone with repository access can read it.",
+      "rule_id": "gitleaks:stripe-access-token",
+      "cwe": "CWE-798",
+      "suggested_fix": "Remove the secret, rotate it, and load it from Azure Key Vault or an environment variable.",
+      "id": "CG-0004",
+      "fingerprint": "398a53adde40fee95b22",
+      "validated": false,
+      "change": "existing",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/798.html",
+        "remediation/secrets-crypto-deserialisation-fixes.md"
+      ],
+      "owasp": "A07:2021"
+    },
+    {
+      "category": "vulnerability",
+      "severity": "critical",
+      "title": "Possible SQL injection vector through string-based query construction.",
+      "file_path": "app/db/users.py",
+      "start_line": 9,
+      "end_line": 9,
+      "evidence": "query = \"SELECT * FROM users WHERE name = '%s'\" % name",
+      "explanation": "Possible SQL injection vector through string-based query construction.",
+      "rule_id": "bandit:B608",
+      "cwe": "CWE-89",
+      "suggested_fix": "See https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html",
+      "id": "CG-0005",
+      "fingerprint": "af9d3f47bdc0e1efa70d",
+      "validated": false,
+      "change": "existing",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/89.html",
+        "remediation/sql-and-command-injection-fixes.md"
+      ],
+      "owasp": "A03:2021"
+    },
+    {
+      "category": "vulnerability",
+      "severity": "critical",
+      "title": "Possible SQL injection vector through string-based query construction.",
+      "file_path": "app/db/users.py",
+      "start_line": 17,
+      "end_line": 17,
+      "evidence": "conn.execute(f\"DELETE FROM users WHERE id = {user_id}\")",
+      "explanation": "Possible SQL injection vector through string-based query construction.",
+      "rule_id": "bandit:B608",
+      "cwe": "CWE-89",
+      "suggested_fix": "See https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html",
+      "id": "CG-0006",
+      "fingerprint": "53452ba2ec9e27b8c87d",
+      "validated": false,
+      "change": "existing",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/89.html",
+        "remediation/sql-and-command-injection-fixes.md"
+      ],
+      "owasp": "A03:2021"
+    },
+    {
+      "category": "vulnerability",
+      "severity": "critical",
+      "title": "Pickle and modules that wrap it can be unsafe when used to deserialize untrusted data, possible security issue.",
+      "file_path": "app/serialization.py",
+      "start_line": 7,
+      "end_line": 7,
+      "evidence": "return pickle.loads(blob)",
+      "explanation": "Pickle and modules that wrap it can be unsafe when used to deserialize untrusted data, possible security issue.",
+      "rule_id": "bandit:B301",
+      "cwe": "CWE-502",
+      "suggested_fix": "See https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_calls.html#b301-pickle",
+      "id": "CG-0016",
+      "fingerprint": "23489409a0fd6d0cdaf6",
+      "validated": false,
+      "change": "existing",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/502.html"
+      ],
+      "owasp": "A08:2021"
+    },
+    {
+      "category": "vulnerability",
+      "severity": "critical",
+      "title": "Starting a process with a shell, possible injection detected, security issue.",
+      "file_path": "app/utils/shell.py",
+      "start_line": 7,
+      "end_line": 7,
+      "evidence": "return os.system(\"ping -c 1 \" + host)",
+      "explanation": "Starting a process with a shell, possible injection detected, security issue.",
+      "rule_id": "bandit:B605",
+      "cwe": "CWE-78",
+      "suggested_fix": "See https://bandit.readthedocs.io/en/1.9.4/plugins/b605_start_process_with_a_shell.html",
+      "id": "CG-0019",
+      "fingerprint": "59027ce13c9a348a191b",
+      "validated": false,
+      "change": "existing",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/78.html"
+      ],
+      "owasp": "A03:2021"
+    },
+    {
+      "category": "vulnerability",
+      "severity": "critical",
+      "title": "subprocess call with shell=True identified, security issue.",
+      "file_path": "app/utils/shell.py",
+      "start_line": 11,
+      "end_line": 11,
+      "evidence": "return subprocess.run(\"tar -czf backup.tgz \" + folder, shell=True)",
+      "explanation": "subprocess call with shell=True identified, security issue.",
+      "rule_id": "bandit:B602",
+      "cwe": "CWE-78",
+      "suggested_fix": "See https://bandit.readthedocs.io/en/1.9.4/plugins/b602_subprocess_popen_with_shell_equals_true.html",
+      "id": "CG-0020",
+      "fingerprint": "5b39c2000c435a1fbc94",
+      "validated": false,
+      "change": "existing",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/78.html"
+      ],
+      "owasp": "A03:2021"
+    },
+    {
+      "category": "bug",
+      "severity": "major",
+      "title": "Do not use mutable data structures for parameter defaults",
+      "file_path": "app/orders.py",
+      "start_line": 29,
+      "end_line": 29,
+      "evidence": "def add_item(item, basket=[]):",
+      "explanation": "Do not use mutable data structures for parameter defaults",
+      "rule_id": "ruff:B006",
+      "suggested_fix": "Use None as the default and create the list/dict inside the function.",
+      "id": "CG-0008",
+      "fingerprint": "97a467d030129bbe8552",
+      "validated": false,
+      "change": "existing"
+    },
+    {
+      "category": "vulnerability",
+      "severity": "major",
+      "title": "Use of weak MD5 hash for security. Consider usedforsecurity=False",
+      "file_path": "app/serialization.py",
+      "start_line": 11,
+      "end_line": 11,
+      "evidence": "return hashlib.md5(pw.encode()).hexdigest()",
+      "explanation": "Use of weak MD5 hash for security. Consider usedforsecurity=False",
+      "rule_id": "bandit:B324",
+      "cwe": "CWE-327",
+      "suggested_fix": "See https://bandit.readthedocs.io/en/1.9.4/plugins/b324_hashlib.html",
+      "id": "CG-0017",
+      "fingerprint": "de74f4d639232e45a5ab",
+      "validated": false,
+      "change": "existing",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/328.html"
+      ],
+      "owasp": "A02:2021"
+    },
+    {
+      "category": "vulnerability",
+      "severity": "major",
+      "title": "Vulnerable dependency pyyaml 5.3 (4 known issues)",
+      "file_path": "requirements.txt",
+      "start_line": 1,
+      "end_line": 1,
+      "evidence": "pyyaml==5.3",
+      "explanation": "pyyaml 5.3 has known vulnerabilities: CVE-2020-14343, CVE-2020-1747, CVE-2025-50460.",
+      "rule_id": "pip-audit:PYSEC-2020-96",
+      "cwe": "CWE-1395",
+      "suggested_fix": "Upgrade pyyaml to 5.4 or later.",
+      "id": "CG-0022",
+      "fingerprint": "5569032cae13195cf7f5",
+      "validated": false,
+      "change": "existing",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/1395.html"
+      ],
+      "owasp": "A06:2021"
+    },
+    {
+      "category": "vulnerability",
+      "severity": "minor",
+      "title": "Consider possible security implications associated with the subprocess module.",
+      "file_path": "app/admin.py",
+      "start_line": 4,
+      "end_line": 4,
+      "evidence": "import subprocess",
+      "explanation": "Consider possible security implications associated with the subprocess module.",
+      "rule_id": "bandit:B404",
+      "cwe": "CWE-78",
+      "suggested_fix": "See https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b404-import-subprocess",
+      "id": "CG-0001",
+      "fingerprint": "8cb3077025cdf5fd23d1",
+      "validated": false,
+      "change": "existing",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/78.html"
+      ],
+      "owasp": "A03:2021"
+    },
+    {
+      "category": "bug",
+      "severity": "minor",
+      "title": "Use a context manager for opening files",
+      "file_path": "app/orders.py",
+      "start_line": 20,
+      "end_line": 20,
+      "evidence": "f = open(path)",
+      "explanation": "Use a context manager for opening files",
+      "rule_id": "ruff:SIM115",
+      "suggested_fix": "Open the file with a \"with\" block so it is always closed.",
+      "id": "CG-0007",
+      "fingerprint": "fe54d635f8e9a9d35d5a",
+      "validated": false,
+      "change": "existing"
+    },
+    {
+      "category": "vulnerability",
+      "severity": "minor",
+      "title": "Consider possible security implications associated with pickle module.",
+      "file_path": "app/serialization.py",
+      "start_line": 3,
+      "end_line": 3,
+      "evidence": "import pickle",
+      "explanation": "Consider possible security implications associated with pickle module.",
+      "rule_id": "bandit:B403",
+      "cwe": "CWE-502",
+      "suggested_fix": "See https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b403-import-pickle",
+      "id": "CG-0015",
+      "fingerprint": "4aff2530bcfa4d063087",
+      "validated": false,
+      "change": "existing",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/502.html"
+      ],
+      "owasp": "A08:2021"
+    },
+    {
+      "category": "vulnerability",
+      "severity": "minor",
+      "title": "Consider possible security implications associated with the subprocess module.",
+      "file_path": "app/utils/shell.py",
+      "start_line": 3,
+      "end_line": 3,
+      "evidence": "import subprocess",
+      "explanation": "Consider possible security implications associated with the subprocess module.",
+      "rule_id": "bandit:B404",
+      "cwe": "CWE-78",
+      "suggested_fix": "See https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b404-import-subprocess",
+      "id": "CG-0018",
+      "fingerprint": "70a22c8453dd2fffec7b",
+      "validated": false,
+      "change": "existing",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/78.html"
+      ],
+      "owasp": "A03:2021"
+    },
+    {
+      "category": "vulnerability",
+      "severity": "minor",
+      "title": "Starting a process with a partial executable path",
+      "file_path": "app/utils/shell.py",
+      "start_line": 16,
+      "end_line": 16,
+      "evidence": "return subprocess.run([\"ls\", \"-l\", folder], check=True)",
+      "explanation": "Starting a process with a partial executable path",
+      "rule_id": "bandit:B607",
+      "cwe": "CWE-78",
+      "suggested_fix": "See https://bandit.readthedocs.io/en/1.9.4/plugins/b607_start_process_with_partial_path.html",
+      "id": "CG-0021",
+      "also_reported_by": [
+        "bandit:B603"
+      ],
+      "fingerprint": "daf227dea02fec549029",
+      "validated": false,
+      "change": "existing",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/78.html"
+      ],
+      "owasp": "A03:2021"
+    },
+    {
+      "category": "code_smell",
+      "severity": "info",
+      "title": "`json` imported but unused",
+      "file_path": "app/reports.py",
+      "start_line": 2,
+      "end_line": 2,
+      "evidence": "import json",
+      "explanation": "`json` imported but unused",
+      "rule_id": "ruff:F401",
+      "suggested_fix": "Remove the unused import.",
+      "id": "CG-0009",
+      "fingerprint": "3cc792081b4098e2275f",
+      "validated": false,
+      "change": "existing"
+    },
+    {
+      "category": "code_smell",
+      "severity": "info",
+      "title": "Local variable `unused_total` is assigned to but never used",
+      "file_path": "app/reports.py",
+      "start_line": 7,
+      "end_line": 7,
+      "evidence": "unused_total = len(data)",
+      "explanation": "Local variable `unused_total` is assigned to but never used",
+      "rule_id": "ruff:F841",
+      "suggested_fix": "Remove the unused variable or use it.",
+      "id": "CG-0010",
+      "fingerprint": "97ca3ba4db3e141ea061",
+      "validated": false,
+      "change": "existing"
+    },
+    {
+      "category": "code_smell",
+      "severity": "info",
+      "title": "Too many parameters in function definition (8 > 5)",
+      "file_path": "app/reports.py",
+      "start_line": 15,
+      "end_line": 15,
+      "evidence": "def build_report(title, rows, author, date, fmt, footer, logo, colour):",
+      "explanation": "Too many parameters in function definition (8 > 5)",
+      "rule_id": "ruff:PLR0913",
+      "suggested_fix": "Group related parameters into an object or dataclass.",
+      "id": "CG-0011",
+      "fingerprint": "cffd9bcd7132a21d4b40",
+      "validated": false,
+      "change": "existing"
+    },
+    {
+      "category": "code_smell",
+      "severity": "info",
+      "title": "Try, Except, Pass detected.",
+      "file_path": "app/reports.py",
+      "start_line": 26,
+      "end_line": 27,
+      "evidence": "except:\n        pass",
+      "explanation": "Try, Except, Pass detected.",
+      "rule_id": "bandit:B110",
+      "cwe": "CWE-703",
+      "suggested_fix": "See https://bandit.readthedocs.io/en/1.9.4/plugins/b110_try_except_pass.html",
+      "id": "CG-0012",
+      "also_reported_by": [
+        "ruff:E722"
+      ],
+      "fingerprint": "588dca5ac87d0f6cfbfb",
+      "validated": false,
+      "change": "existing"
+    },
+    {
+      "category": "code_smell",
+      "severity": "info",
+      "title": "Use a single `if` statement instead of nested `if` statements",
+      "file_path": "app/reports.py",
+      "start_line": 36,
+      "end_line": 40,
+      "evidence": "if order:",
+      "explanation": "Use a single `if` statement instead of nested `if` statements",
+      "rule_id": "ruff:SIM102",
+      "suggested_fix": "Combine the nested conditions or return early.",
+      "id": "CG-0013",
+      "fingerprint": "3e5cf342ed93dd768459",
+      "validated": false,
+      "change": "existing"
+    },
+    {
+      "category": "code_smell",
+      "severity": "info",
+      "title": "Too many statements (49 > 30)",
+      "file_path": "app/reports.py",
+      "start_line": 61,
+      "end_line": 61,
+      "evidence": "def process_everything(rows):",
+      "explanation": "Too many statements (49 > 30)",
+      "rule_id": "ruff:PLR0915",
+      "suggested_fix": "Split the function into smaller functions.",
+      "id": "CG-0014",
+      "fingerprint": "2fe106e4231b50b11229",
+      "validated": false,
+      "change": "existing"
+    }
+  ],
+  "suppressed_findings": [],
+  "rejected_by_validation": [],
+  "dependency_and_secret_scan": {
+    "vulnerable_dependencies": [
+      "CG-0022"
+    ],
+    "secrets": [
+      "CG-0003",
+      "CG-0004"
+    ]
+  },
+  "code_quality": [
+    "CG-0009",
+    "CG-0010",
+    "CG-0011",
+    "CG-0012",
+    "CG-0013",
+    "CG-0014"
+  ],
+  "recommendations": {
+    "fix_first": [
+      "CG-0002",
+      "CG-0003",
+      "CG-0004",
+      "CG-0005",
+      "CG-0006",
+      "CG-0016",
+      "CG-0019",
+      "CG-0020",
+      "CG-0008",
+      "CG-0017",
+      "CG-0022"
+    ],
+    "fix_next": [
+      "CG-0001",
+      "CG-0007",
+      "CG-0015",
+      "CG-0018",
+      "CG-0021"
+    ],
+    "backlog": [
+      "CG-0009",
+      "CG-0010",
+      "CG-0011",
+      "CG-0012",
+      "CG-0013",
+      "CG-0014"
+    ]
+  },
+  "validation_record": {
+    "status": "approved",
+    "defects": [],
+    "advisories": [],
+    "checks": [
+      "required fields",
+      "file paths exist",
+      "line numbers in range",
+      "evidence at stated lines",
+      "summary counts match details",
+      "no duplicates",
+      "CWE/OWASP well formed",
+      "references are known sources",
+      "gate result matches policy"
+    ],
+    "judge": "none",
+    "attempt": 1
+  },
+  "removed_after_report_validation": []
+}

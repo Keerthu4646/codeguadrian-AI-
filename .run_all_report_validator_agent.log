@@ -1,0 +1,20 @@
+INFO:     Started server process [7528]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:59590 (Press CTRL+C to quit)
+INFO:     127.0.0.1:59616 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59624 - "GET /.well-known/agent-card.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59668 - "GET /.well-known/agent-card.json HTTP/1.1" 200 OK
+2026-12-15 09:22:52,402 INFO codeguardian.a2a a2a task agent=report-validator-agent skill=validate_report correlation_id=run-all-a2a-1797306716 task=0c487854-af3f-4d2d-852d-c6fff2b49f54
+2026-12-15 09:22:55,149 INFO azure.identity._credentials.environment No environment configuration found.
+2026-12-15 09:22:55,155 INFO azure.identity._credentials.managed_identity ManagedIdentityCredential will use IMDS
+2026-12-15 09:22:55,464 INFO azure.core.pipeline.policies.http_logging_policy Request URL: 'http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=REDACTED'
+Request method: 'GET'
+Request headers:
+    'x-ms-client-request-id': '028b6542-f83b-11f1-abd9-0050568e9875'
+    'User-Agent': 'azsdk-python-identity/1.27.1 Python/3.14.7 (Windows-2022Server-10.0.20348-SP0)'
+No body was attached to the request
+2026-12-15 09:22:58,145 INFO azure.identity._credentials.chained DefaultAzureCredential acquired a token from AzureCliCredential
+2026-12-15 09:23:00,726 INFO httpx2 HTTP Request: POST https://keerthana-aifoundry.services.ai.azure.com/api/projects/Beulix-proj/openai/v1/responses "HTTP/1.1 403 Forbidden"
+2026-12-15 09:23:00,729 INFO codeguardian.a2a a2a done agent=report-validator-agent skill=validate_report correlation_id=run-all-a2a-1797306716 seconds=8.3
+INFO:     127.0.0.1:59668 - "POST / HTTP/1.1" 200 OK

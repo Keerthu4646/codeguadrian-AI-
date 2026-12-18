@@ -1,0 +1,19 @@
+# Added by setup_alertmanager.ps1 - Docker Compose merges this with docker-compose.yml automatically.
+services:
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --web.external-url=http://localhost:19093
+    volumes:
+      - ./observability/alertmanager:/etc/alertmanager:ro
+      - alertmanager-data:/alertmanager          # keeps silences across restarts
+    ports: ["19093:9093"]
+    restart: unless-stopped
+
+  prometheus:
+    depends_on: [alertmanager]
+
+volumes:
+  alertmanager-data:

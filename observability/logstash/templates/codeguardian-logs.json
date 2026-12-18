@@ -1,0 +1,22 @@
+{
+  "index_patterns": ["codeguardian-logs-*"],
+  "priority": 200,
+  "template": {
+    "settings": { "number_of_shards": 1, "number_of_replicas": 0 },
+    "mappings": {
+      "properties": {
+        "@timestamp": { "type": "date" },
+        "level":      { "type": "keyword" },
+        "service":    { "type": "keyword" },
+        "logger":     { "type": "keyword" },
+        "scan_id":    { "type": "keyword" },
+        "step":       { "type": "keyword" },
+        "trace_id":   { "type": "keyword" },
+        "span_id":    { "type": "keyword" },
+        "project":    { "type": "keyword" },
+        "message":    { "type": "text", "fields": { "keyword": { "type": "keyword", "ignore_above": 512 } } },
+        "exception":  { "type": "text" }
+      }
+    }
+  }
+}

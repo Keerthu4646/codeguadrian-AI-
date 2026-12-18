@@ -1,0 +1,763 @@
+{
+  "report_version": "1.0",
+  "executive_summary": {
+    "repository": "seeded_repo",
+    "ref": "main",
+    "mode": "pr",
+    "scan_id": "seeded-sample",
+    "scan_date": "2026-12-15 03:51 UTC",
+    "tools": [
+      "bandit",
+      "ruff",
+      "pip-audit",
+      "gitleaks"
+    ],
+    "model": "gpt-5.4-mini",
+    "overall_risk": "High",
+    "total_findings": 23,
+    "counts_by_severity": {
+      "critical": 5,
+      "major": 10,
+      "minor": 1,
+      "info": 7
+    },
+    "counts_by_category": {
+      "vulnerability": 10,
+      "bug": 7,
+      "error": 0,
+      "code_smell": 6
+    },
+    "gate_result": "block",
+    "scan_errors": []
+  },
+  "scope_and_method": {
+    "files_scanned": 10,
+    "tools": [
+      "bandit",
+      "ruff",
+      "pip-audit",
+      "gitleaks"
+    ],
+    "model": "gpt-5.4-mini",
+    "knowledge_sources": [
+      "https://cwe.mitre.org/data/definitions/1395.html",
+      "https://cwe.mitre.org/data/definitions/193.html",
+      "https://cwe.mitre.org/data/definitions/328.html",
+      "https://cwe.mitre.org/data/definitions/476.html",
+      "https://cwe.mitre.org/data/definitions/502.html",
+      "https://cwe.mitre.org/data/definitions/772.html",
+      "https://cwe.mitre.org/data/definitions/78.html",
+      "https://cwe.mitre.org/data/definitions/798.html",
+      "https://cwe.mitre.org/data/definitions/89.html",
+      "remediation/secrets-crypto-deserialisation-fixes.md",
+      "remediation/sql-and-command-injection-fixes.md"
+    ],
+    "limits": {}
+  },
+  "findings_overview": {
+    "by_category_and_severity": {
+      "vulnerability": {
+        "critical": 5,
+        "major": 5,
+        "minor": 0,
+        "info": 0
+      },
+      "bug": {
+        "critical": 0,
+        "major": 5,
+        "minor": 1,
+        "info": 1
+      },
+      "error": {
+        "critical": 0,
+        "major": 0,
+        "minor": 0,
+        "info": 0
+      },
+      "code_smell": {
+        "critical": 0,
+        "major": 0,
+        "minor": 0,
+        "info": 6
+      }
+    },
+    "changes_since_last_scan": {
+      "new": 0,
+      "existing": 0,
+      "fixed": 0,
+      "reopened": 0
+    },
+    "fixed_since_last_scan": [],
+    "top_risky_files": [
+      {
+        "file": "app/orders.py",
+        "risk_score": 22
+      },
+      {
+        "file": "app/serialization.py",
+        "risk_score": 20
+      },
+      {
+        "file": "app/utils/shell.py",
+        "risk_score": 20
+      },
+      {
+        "file": "app/config.py",
+        "risk_score": 16
+      },
+      {
+        "file": "app/admin.py",
+        "risk_score": 10
+      }
+    ]
+  },
+  "detailed_findings": [
+    {
+      "category": "vulnerability",
+      "severity": "critical",
+      "title": "subprocess call with shell=True identified, security issue.",
+      "file_path": "app/admin.py",
+      "start_line": 8,
+      "end_line": 8,
+      "evidence": "return subprocess.call(\"python reports/\" + name + \".py\", shell=True)",
+      "explanation": "Building a shell command from input and running it with `shell=True` allows command injection if `name` is attacker-controlled. This can lead to arbitrary code execution on the server.",
+      "rule_id": "bandit:B602",
+      "cwe": "CWE-78",
+      "suggested_fix": "Avoid the shell and pass arguments as a list to `subprocess.run`/`call`. For example:\n```python\nfrom pathlib import Path\nimport subprocess\n\nscript = Path(\"reports\") / f\"{name}.py\"\nreturn subprocess.run([\"python\", str(script)], check=False)\n``` (See https://bandit.readthedocs.io/en/1.9.4/plugins/b602_subprocess_popen_with_shell_equals_true.html)",
+      "id": "CG-0001",
+      "validated": true,
+      "confidence": 0.99,
+      "validation_note": "User-controlled name is concatenated into a shell command and executed with shell=True, enabling command injection.",
+      "reachable": true,
+      "mitigated": false,
+      "references": [
+        "https://cwe.mitre.org/data/definitions/78.html"
+      ],
+      "owasp": "A03:2021"
+    },
+    {
+      "category": "vulnerability",
+      "severity": "critical",
+      "title": "Hard-coded secret: Found a Stripe Access Token, posing a risk to payment processing services and sensitive financial data.",
+      "file_path": "app/config.py",
+      "start_line": 8,
+      "end_line": 8,
+      "evidence": "PAYMENT_API_KEY = \"sk_l*************************************\"",
+      "explanation": "A credential is stored in source code, where anyone with repository access can read it.",
+      "rule_id": "gitleaks:stripe-access-token",
+      "cwe": "CWE-798",
+      "suggested_fix": "Remove the secret, rotate it, and load it from Azure Key Vault or an environment variable.",
+      "id": "CG-0004",
+      "validated": true,
+      "confidence": 0.97,
+      "validation_note": "`PAYMENT_API_KEY` is hardcoded with a live-looking Stripe secret token, which is directly exposed in source and can be abused if valid.",
+      "reachable": true,
+      "mitigated": false,
+      "references": [
+        "https://cwe.mitre.org/data/definitions/798.html",
+        "remediation/secrets-crypto-deserialisation-fixes.md"
+      ],
+      "owasp": "A07:2021"
+    },
+    {
+      "category": "vulnerability",
+      "severity": "critical",
+      "title": "Pickle and modules that wrap it can be unsafe when used to deserialize untrusted data, possible security issue.",
+      "file_path": "app/serialization.py",
+      "start_line": 7,
+      "end_line": 7,
+      "evidence": "return pickle.loads(blob)",
+      "explanation": "`pickle.loads` can execute arbitrary code when fed untrusted data, so deserializing attacker-controlled input is dangerous. This can lead to remote code execution.",
+      "rule_id": "bandit:B301",
+      "cwe": "CWE-502",
+      "suggested_fix": "Use a safe serialization format such as JSON for untrusted data, or only unpickle data that is fully trusted and integrity-protected. For example:\n```python\nimport json\n\nreturn json.loads(blob)\n``` (See https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_calls.html#b301-pickle)",
+      "id": "CG-0018",
+      "validated": true,
+      "confidence": 0.99,
+      "validation_note": "load_session directly calls pickle.loads on input data, which is unsafe for untrusted blobs and can lead to code execution.",
+      "reachable": true,
+      "mitigated": false,
+      "references": [
+        "https://cwe.mitre.org/data/definitions/502.html"
+      ],
+      "owasp": "A08:2021"
+    },
+    {
+      "category": "vulnerability",
+      "severity": "critical",
+      "title": "Starting a process with a shell, possible injection detected, security issue.",
+      "file_path": "app/utils/shell.py",
+      "start_line": 7,
+      "end_line": 7,
+      "evidence": "return os.system(\"ping -c 1 \" + host)",
+      "explanation": "Passing a composed string to `os.system` executes it through a shell, so hostile `host` input can inject extra commands. This can result in arbitrary command execution.",
+      "rule_id": "bandit:B605",
+      "cwe": "CWE-78",
+      "suggested_fix": "Avoid the shell and pass arguments as a list to `subprocess.run`. For example:\n```python\nimport subprocess\n\nreturn subprocess.run([\"ping\", \"-c\", \"1\", host], check=False)\n``` (See https://bandit.readthedocs.io/en/1.9.4/plugins/b605_start_process_with_a_shell.html)",
+      "id": "CG-0021",
+      "validated": true,
+      "confidence": 0.99,
+      "validation_note": "`os.system(\"ping -c 1 \" + host)` concatenates untrusted input into a shell command, so command injection is reachable.",
+      "reachable": true,
+      "mitigated": false,
+      "references": [
+        "https://cwe.mitre.org/data/definitions/78.html"
+      ],
+      "owasp": "A03:2021"
+    },
+    {
+      "category": "vulnerability",
+      "severity": "critical",
+      "title": "subprocess call with shell=True identified, security issue.",
+      "file_path": "app/utils/shell.py",
+      "start_line": 11,
+      "end_line": 11,
+      "evidence": "return subprocess.run(\"tar -czf backup.tgz \" + folder, shell=True)",
+      "explanation": "Using `shell=True` with a concatenated command string allows shell injection if `folder` is untrusted. An attacker could run arbitrary commands while creating the archive.",
+      "rule_id": "bandit:B602",
+      "cwe": "CWE-78",
+      "suggested_fix": "Build the command as a list and avoid `shell=True`. For example:\n```python\nimport subprocess\n\nreturn subprocess.run([\n    \"tar\", \"-czf\", \"backup.tgz\", folder\n], check=False)\n``` (See https://bandit.readthedocs.io/en/1.9.4/plugins/b602_subprocess_popen_with_shell_equals_true.html)",
+      "id": "CG-0022",
+      "validated": true,
+      "confidence": 0.99,
+      "validation_note": "`subprocess.run(..., shell=True)` executes a concatenated string through the shell, making injection directly reachable from `folder`.",
+      "reachable": true,
+      "mitigated": false,
+      "references": [
+        "https://cwe.mitre.org/data/definitions/78.html"
+      ],
+      "owasp": "A03:2021"
+    },
+    {
+      "category": "vulnerability",
+      "severity": "major",
+      "title": "Possible hardcoded password: 'admi****'",
+      "file_path": "app/config.py",
+      "start_line": 7,
+      "end_line": 7,
+      "evidence": "password = \"admi****\"",
+      "explanation": "The password is hardcoded in source code, which makes it easy to leak through version control or logs. Anyone who can read the code can recover the credential.",
+      "rule_id": "bandit:B105",
+      "cwe": "CWE-259",
+      "suggested_fix": "Move the password to a secret store or environment variable and read it at runtime. For example:\n```python\nimport os\n\npassword = os.environ[\"APP_PASSWORD\"]\n``` (See https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html)",
+      "id": "CG-0002",
+      "validated": true,
+      "confidence": 0.99,
+      "validation_note": "The file hardcodes `password = \"admin123\"`, which is an actual secret/credential in source and can be read by anyone with repo access.",
+      "reachable": true,
+      "mitigated": false,
+      "references": [
+        "https://cwe.mitre.org/data/definitions/798.html",
+        "remediation/secrets-crypto-deserialisation-fixes.md"
+      ],
+      "owasp": "A07:2021"
+    },
+    {
+      "category": "vulnerability",
+      "severity": "major",
+      "title": "Possible SQL injection vector through string-based query construction.",
+      "file_path": "app/db/users.py",
+      "start_line": 9,
+      "end_line": 9,
+      "evidence": "query = \"SELECT * FROM users WHERE name = '%s'\" % name",
+      "explanation": "String formatting is used to build a SQL query, so untrusted `name` values can break out of the string and inject SQL. This can expose or modify database data.",
+      "rule_id": "bandit:B608",
+      "cwe": "CWE-89",
+      "suggested_fix": "Use parameterized queries so the database driver handles escaping. For example:\n```python\nquery = \"SELECT * FROM users WHERE name = ?\"\nconn.execute(query, (name,))\n``` (See https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html)",
+      "id": "CG-0005",
+      "validated": true,
+      "confidence": 0.98,
+      "validation_note": "`name` is interpolated directly into the SQL string at line 9, and the query is executed as built, so user input can alter the statement.",
+      "reachable": true,
+      "mitigated": false,
+      "references": [
+        "https://cwe.mitre.org/data/definitions/89.html",
+        "remediation/sql-and-command-injection-fixes.md"
+      ],
+      "owasp": "A03:2021"
+    },
+    {
+      "category": "vulnerability",
+      "severity": "major",
+      "title": "Possible SQL injection vector through string-based query construction.",
+      "file_path": "app/db/users.py",
+      "start_line": 17,
+      "end_line": 17,
+      "evidence": "conn.execute(f\"DELETE FROM users WHERE id = {user_id}\")",
+      "explanation": "Interpolating `user_id` directly into SQL makes the statement injectable if the value is not fully trusted. An attacker could alter the query and delete unintended rows.",
+      "rule_id": "bandit:B608",
+      "cwe": "CWE-89",
+      "suggested_fix": "Use a parameterized delete statement instead of f-strings. For example:\n```python\nconn.execute(\"DELETE FROM users WHERE id = ?\", (user_id,))\n``` (See https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html)",
+      "id": "CG-0006",
+      "validated": true,
+      "confidence": 0.97,
+      "validation_note": "`user_id` is embedded via f-string into a DELETE statement, which is a real SQL injection risk if the input is attacker-controlled.",
+      "reachable": true,
+      "mitigated": false,
+      "references": [
+        "https://cwe.mitre.org/data/definitions/89.html",
+        "remediation/sql-and-command-injection-fixes.md"
+      ],
+      "owasp": "A03:2021"
+    },
+    {
+      "category": "bug",
+      "severity": "major",
+      "title": "Missing customer existence check",
+      "file_path": "app/orders.py",
+      "start_line": 8,
+      "end_line": 9,
+      "evidence": "customer = customers.get(customer_id)\n    return customer[\"name\"].upper()",
+      "explanation": "If `customer_id` is absent, `customers.get()` returns `None` and the next line dereferences it with `customer[\"name\"]`, causing a `TypeError`. This makes the function crash on unknown customer IDs instead of handling the missing record gracefully.",
+      "rule_id": "llm:scanner",
+      "cwe": "CWE-476",
+      "suggested_fix": "Check for `None` before accessing fields, and decide on a fallback such as returning a default label or raising a controlled exception.",
+      "id": "CG-0007",
+      "validated": true,
+      "confidence": 0.98,
+      "validation_note": "customers.get(customer_id) can return None, and customer[\"name\"] then raises at normal use when the ID is missing.",
+      "reachable": true,
+      "mitigated": false,
+      "references": [
+        "https://cwe.mitre.org/data/definitions/476.html"
+      ],
+      "owasp": null
+    },
+    {
+      "category": "bug",
+      "severity": "major",
+      "title": "Out-of-range access in total",
+      "file_path": "app/orders.py",
+      "start_line": 14,
+      "end_line": 14,
+      "evidence": "for i in range(len(prices) + 1):",
+      "explanation": "The loop runs one step past the last valid index, so `prices[i]` will raise `IndexError` when `i == len(prices)`. This makes `total()` fail for every non-empty input and also for an empty list on the first iteration.",
+      "rule_id": "llm:scanner",
+      "cwe": "CWE-193",
+      "suggested_fix": "Iterate directly over the values with `for price in prices:` or change the range to `range(len(prices))` if indexing is required.",
+      "id": "CG-0008",
+      "validated": true,
+      "confidence": 0.99,
+      "validation_note": "range(len(prices) + 1) makes i equal len(prices), so prices[i] is out of bounds on every non-empty input and also fails on empty input.",
+      "reachable": true,
+      "mitigated": false,
+      "references": [
+        "https://cwe.mitre.org/data/definitions/193.html"
+      ],
+      "owasp": null
+    },
+    {
+      "category": "bug",
+      "severity": "major",
+      "title": "Connection never closed",
+      "file_path": "app/orders.py",
+      "start_line": 25,
+      "end_line": 26,
+      "evidence": "conn = sqlite3.connect(DB_PATH)\n    return conn.execute(\"SELECT COUNT(*) FROM orders\").fetchone()[0]",
+      "explanation": "The database connection is opened but never closed, so resources can leak under repeated use. Over time this can exhaust file descriptors or database connections and cause failures.",
+      "rule_id": "llm:scanner",
+      "cwe": "CWE-772",
+      "suggested_fix": "Use a context manager if supported, or wrap the connection in `try/finally` and call `conn.close()` on every path after the query completes.",
+      "id": "CG-0010",
+      "validated": true,
+      "confidence": 1.0,
+      "validation_note": "sqlite3.connect(DB_PATH) is never closed because the function returns immediately after executing the query.",
+      "reachable": true,
+      "mitigated": false,
+      "references": [
+        "https://cwe.mitre.org/data/definitions/772.html"
+      ],
+      "owasp": null
+    },
+    {
+      "category": "bug",
+      "severity": "major",
+      "title": "Do not use mutable data structures for parameter defaults",
+      "file_path": "app/orders.py",
+      "start_line": 29,
+      "end_line": 29,
+      "evidence": "def add_item(item, basket=[]):",
+      "explanation": "Using a mutable default argument means the same list instance is shared across calls. This can cause items from previous calls to persist unexpectedly and create hard-to-debug behavior.",
+      "rule_id": "ruff:B006",
+      "suggested_fix": "Default the argument to `None` and create a new list inside the function. For example:\n```python\ndef add_item(item, basket=None):\n    if basket is None:\n        basket = []\n    basket.append(item)\n    return basket\n```",
+      "id": "CG-0011",
+      "validated": true,
+      "confidence": 1.0,
+      "validation_note": "add_item uses a mutable default list (basket=[]), so state is shared across calls and normal repeated use will accumulate items unexpectedly.",
+      "reachable": true,
+      "mitigated": false
+    },
+    {
+      "category": "bug",
+      "severity": "major",
+      "title": "Password hashing lacks salt",
+      "file_path": "app/serialization.py",
+      "start_line": 10,
+      "end_line": 11,
+      "evidence": "def hash_password(pw):\n    return hashlib.md5(pw.encode()).hexdigest()",
+      "explanation": "This helper returns a plain MD5 digest of the password, which is unsalted and fast to crack if the database is leaked. Even without tool-reported MD5 concerns, this is a serious password storage flaw.",
+      "rule_id": "llm:scanner",
+      "cwe": "CWE-328",
+      "suggested_fix": "Replace MD5 with a slow password-hashing scheme such as Argon2, bcrypt, scrypt, or `hashlib.pbkdf2_hmac` using a per-password random salt from `secrets.token_bytes()`.",
+      "id": "CG-0019",
+      "validated": true,
+      "confidence": 0.95,
+      "validation_note": "hash_password uses plain MD5 with no salt or key stretching, so passwords are deterministically hashed and easily attacked.",
+      "reachable": true,
+      "mitigated": false,
+      "references": [
+        "https://cwe.mitre.org/data/definitions/328.html"
+      ],
+      "owasp": "A02:2021"
+    },
+    {
+      "category": "vulnerability",
+      "severity": "major",
+      "title": "Use of weak MD5 hash for security. Consider usedforsecurity=False",
+      "file_path": "app/serialization.py",
+      "start_line": 11,
+      "end_line": 11,
+      "evidence": "return hashlib.md5(pw.encode()).hexdigest()",
+      "explanation": "MD5 is a weak hashing algorithm and should not be used for password or security-sensitive hashing. Its collisions make it unsuitable for protecting secrets.",
+      "rule_id": "bandit:B324",
+      "cwe": "CWE-327",
+      "suggested_fix": "Use a modern password hashing scheme like `bcrypt`, `scrypt`, or `argon2`; if you only need a general-purpose hash, use SHA-256 or stronger. For example:\n```python\nimport hashlib\n\nreturn hashlib.sha256(pw.encode()).hexdigest()\n``` (See https://bandit.readthedocs.io/en/1.9.4/plugins/b324_hashlib.html)",
+      "id": "CG-0020",
+      "validated": true,
+      "confidence": 0.99,
+      "validation_note": "The function hashes passwords with MD5, a broken cryptographic hash, which is inappropriate for security use.",
+      "reachable": true,
+      "mitigated": false,
+      "references": [
+        "https://cwe.mitre.org/data/definitions/328.html"
+      ],
+      "owasp": "A02:2021"
+    },
+    {
+      "category": "vulnerability",
+      "severity": "major",
+      "title": "Vulnerable dependency pyyaml 5.3 (4 known issues)",
+      "file_path": "requirements.txt",
+      "start_line": 1,
+      "end_line": 1,
+      "evidence": "pyyaml==5.3",
+      "explanation": "pyyaml 5.3 has known vulnerabilities: CVE-2020-14343, CVE-2020-1747, CVE-2025-50460.",
+      "rule_id": "pip-audit:PYSEC-2020-96",
+      "cwe": "CWE-1395",
+      "suggested_fix": "Upgrade pyyaml to 5.4 or later.",
+      "id": "CG-0023",
+      "validated": true,
+      "confidence": 0.98,
+      "validation_note": "The file pins PyYAML to 5.3, a known vulnerable version referenced by the finding, and this dependency is directly reachable when the app installs and uses it.",
+      "reachable": true,
+      "mitigated": false,
+      "references": [
+        "https://cwe.mitre.org/data/definitions/1395.html"
+      ],
+      "owasp": "A06:2021"
+    },
+    {
+      "category": "bug",
+      "severity": "minor",
+      "title": "Use a context manager for opening files",
+      "file_path": "app/orders.py",
+      "start_line": 20,
+      "end_line": 20,
+      "evidence": "f = open(path)",
+      "explanation": "Opening files without a context manager can leave file handles unclosed if an error occurs. That can leak resources and cause file-locking or data-flush issues.",
+      "rule_id": "ruff:SIM115",
+      "suggested_fix": "Use `with open(...)` so the file is always closed. For example:\n```python\nwith open(path) as f:\n    data = f.read()\n```",
+      "id": "CG-0009",
+      "validated": true,
+      "confidence": 1.0,
+      "validation_note": "open(path) is used without a with block or close(), so the file descriptor can leak.",
+      "reachable": true,
+      "mitigated": false
+    },
+    {
+      "category": "code_smell",
+      "severity": "info",
+      "title": "Lowercase secret name",
+      "file_path": "app/config.py",
+      "start_line": 7,
+      "end_line": 7,
+      "evidence": "password = \"admin123\"",
+      "explanation": "A lowercase variable name for a credential makes it easy to miss in review and can encourage treating a real secret as ordinary config. Even aside from the hard-coded value already flagged by tools, this naming pattern is a maintainability and security smell.",
+      "rule_id": "llm:scanner",
+      "cwe": null,
+      "suggested_fix": "Rename credential variables to a clear constant-style name if they must exist temporarily, but preferably remove the secret from source and load it from a secure secret store or environment variable.",
+      "id": "CG-0003",
+      "validated": true,
+      "confidence": 0.98,
+      "validation_note": "`password` is a lowercase variable name, and this visible style issue is present, but it is not a functional defect or security issue.",
+      "reachable": false,
+      "mitigated": false
+    },
+    {
+      "category": "code_smell",
+      "severity": "info",
+      "title": "`json` imported but unused",
+      "file_path": "app/reports.py",
+      "start_line": 2,
+      "end_line": 2,
+      "evidence": "import json",
+      "explanation": "The `json` import is not used anywhere in the file. Unused imports add noise and can hide real dependencies.",
+      "rule_id": "ruff:F401",
+      "suggested_fix": "Remove the unused import line:\n```python\n# remove: import json\n```",
+      "id": "CG-0012",
+      "validated": true,
+      "confidence": 0.99,
+      "validation_note": "`json` is imported at the top and never referenced anywhere in the file.",
+      "reachable": false,
+      "mitigated": false
+    },
+    {
+      "category": "code_smell",
+      "severity": "info",
+      "title": "Local variable `unused_total` is assigned to but never used",
+      "file_path": "app/reports.py",
+      "start_line": 7,
+      "end_line": 7,
+      "evidence": "unused_total = len(data)",
+      "explanation": "`unused_total` is assigned but never read, so it has no effect. This adds dead code and makes the function harder to understand.",
+      "rule_id": "ruff:F841",
+      "suggested_fix": "Remove the assignment, or use the variable if it was intended for logic or output. For example:\n```python\n# unused_total = len(data)  # remove if not needed\n```",
+      "id": "CG-0013",
+      "validated": true,
+      "confidence": 0.99,
+      "validation_note": "`unused_total` is assigned in `summary()` and never used before returning.",
+      "reachable": false,
+      "mitigated": false
+    },
+    {
+      "category": "code_smell",
+      "severity": "info",
+      "title": "Too many parameters in function definition (8 > 5)",
+      "file_path": "app/reports.py",
+      "start_line": 15,
+      "end_line": 15,
+      "evidence": "def build_report(title, rows, author, date, fmt, footer, logo, colour):",
+      "explanation": "The function takes too many parameters, which makes it harder to read, call correctly, and maintain. This often indicates that related values should be grouped together.",
+      "rule_id": "ruff:PLR0913",
+      "suggested_fix": "Group related settings into a dictionary or a small dataclass/object and pass that instead. For example:\n```python\nfrom dataclasses import dataclass\n\n@dataclass\nclass ReportOptions:\n    title: str\n    fmt: str\n    footer: str\n    logo: str\n    colour: str\n\n\ndef build_report(rows, author, date, options: ReportOptions):\n    ...\n```",
+      "id": "CG-0014",
+      "validated": true,
+      "confidence": 0.98,
+      "validation_note": "`build_report()` has 8 parameters, which is visibly above the lint threshold.",
+      "reachable": false,
+      "mitigated": false
+    },
+    {
+      "category": "code_smell",
+      "severity": "info",
+      "title": "Try, Except, Pass detected.",
+      "file_path": "app/reports.py",
+      "start_line": 26,
+      "end_line": 27,
+      "evidence": "except:\n        pass",
+      "explanation": "A bare `except: pass` hides all errors, including unexpected ones. This can mask bugs and leave the program in a broken state without any visibility.",
+      "rule_id": "bandit:B110",
+      "cwe": "CWE-703",
+      "suggested_fix": "Catch the specific exception you expect and handle or log it. For example:\n```python\ntry:\n    ...\nexcept ValueError:\n    logger.exception(\"Failed to process value\")\n``` (See https://bandit.readthedocs.io/en/1.9.4/plugins/b110_try_except_pass.html)",
+      "id": "CG-0015",
+      "also_reported_by": [
+        "ruff:E722"
+      ],
+      "validated": true,
+      "confidence": 0.99,
+      "validation_note": "`except: pass` in `export()` is a real broad-exception swallow that hides any write failure.",
+      "reachable": true,
+      "mitigated": false
+    },
+    {
+      "category": "bug",
+      "severity": "info",
+      "title": "Unreachable print statement",
+      "file_path": "app/reports.py",
+      "start_line": 31,
+      "end_line": 32,
+      "evidence": "return \"done\"\n    print(\"finished with\", code)",
+      "explanation": "The `print` after the unconditional return can never execute, so the debugging or logging message is dead code. This makes the function misleading and may hide intended behavior.",
+      "rule_id": "llm:scanner",
+      "cwe": null,
+      "suggested_fix": "Move the `print` before the return if it is needed, or remove the dead code entirely.",
+      "id": "CG-0016",
+      "validated": true,
+      "confidence": 0.99,
+      "validation_note": "The `print()` after `return \"done\"` in `status()` can never execute.",
+      "reachable": false,
+      "mitigated": false
+    },
+    {
+      "category": "code_smell",
+      "severity": "info",
+      "title": "Too many statements (49 > 30)",
+      "file_path": "app/reports.py",
+      "start_line": 61,
+      "end_line": 61,
+      "evidence": "def process_everything(rows):",
+      "explanation": "This function does too many things at once, which makes it difficult to test, review, and change safely. Large multi-step functions are more likely to contain hidden bugs.",
+      "rule_id": "ruff:PLR0915",
+      "suggested_fix": "Break the function into smaller helper functions, each handling one part of the workflow. For example:\n```python\ndef process_everything(rows):\n    cleaned = clean_rows(rows)\n    validated = validate_rows(cleaned)\n    return render_rows(validated)\n```",
+      "id": "CG-0017",
+      "validated": true,
+      "confidence": 0.98,
+      "validation_note": "`process_everything()` is a long function with many statements, matching the reported complexity smell.",
+      "reachable": false,
+      "mitigated": false
+    }
+  ],
+  "suppressed_findings": [],
+  "rejected_by_validation": [
+    {
+      "file_path": "app/admin.py",
+      "start_line": 4,
+      "title": "Consider possible security implications associated with the subprocess module.",
+      "rule_id": "bandit:B404",
+      "rejection_reason": "importing a module is not a vulnerability by itself"
+    },
+    {
+      "file_path": "app/db/users.py",
+      "start_line": 10,
+      "title": "Database connection may leak on execute failure",
+      "rule_id": "llm:scanner",
+      "rejection_reason": "validator: The connection is closed immediately after `fetchall()` at line 11, so there is no leak pattern here; execute failure would just raise before the close, but the code does not show an unclosed resource bug in normal flow."
+    },
+    {
+      "file_path": "app/db/users.py",
+      "start_line": 18,
+      "title": "Database connection may leak on execute failure",
+      "rule_id": "llm:scanner",
+      "rejection_reason": "validator: `conn.commit()` is followed by `conn.close()`, so there is no database connection leak shown by these lines."
+    },
+    {
+      "file_path": "app/reports.py",
+      "start_line": 24,
+      "title": "Export swallows write errors",
+      "rule_id": "llm:scanner",
+      "rejection_reason": "validator: `export()` only writes to `sys.stdout` and the `except: pass` suppresses errors intentionally; there is no write-to-file failure path here."
+    },
+    {
+      "file_path": "app/reports.py",
+      "start_line": 36,
+      "title": "Use a single `if` statement instead of nested `if` statements",
+      "rule_id": "ruff:SIM102",
+      "rejection_reason": "validator: The nesting in `classify()` is just a stylistic pattern; each nested check is still evaluated normally."
+    },
+    {
+      "file_path": "app/reports.py",
+      "start_line": 36,
+      "title": "Nested order checks drop valid states",
+      "rule_id": "llm:scanner",
+      "rejection_reason": "validator: `classify()` does not drop valid states; it simply returns `\"complete\"` only when all flags are truthy, otherwise `\"open\"`."
+    },
+    {
+      "file_path": "app/reports.py",
+      "start_line": 53,
+      "title": "Duplicate totals logic",
+      "rule_id": "llm:scanner",
+      "rejection_reason": "validator: `monthly_totals()` and `yearly_totals()` are intentionally duplicated but functionally identical, which is a style issue only."
+    },
+    {
+      "file_path": "app/serialization.py",
+      "start_line": 3,
+      "title": "Consider possible security implications associated with pickle module.",
+      "rule_id": "bandit:B403",
+      "rejection_reason": "importing a module is not a vulnerability by itself"
+    },
+    {
+      "file_path": "app/utils/shell.py",
+      "start_line": 3,
+      "title": "Consider possible security implications associated with the subprocess module.",
+      "rule_id": "bandit:B404",
+      "rejection_reason": "importing a module is not a vulnerability by itself"
+    },
+    {
+      "file_path": "app/utils/shell.py",
+      "start_line": 16,
+      "title": "Starting a process with a partial executable path",
+      "rule_id": "bandit:B607",
+      "rejection_reason": "validator: This uses an argument list with `shell=False` by default, so there is no partial-path shell injection issue here."
+    }
+  ],
+  "dependency_and_secret_scan": {
+    "vulnerable_dependencies": [
+      "CG-0023"
+    ],
+    "secrets": [
+      "CG-0004",
+      "CG-0002"
+    ]
+  },
+  "code_quality": [
+    "CG-0003",
+    "CG-0012",
+    "CG-0013",
+    "CG-0014",
+    "CG-0015",
+    "CG-0017"
+  ],
+  "recommendations": {
+    "fix_first": [
+      "CG-0001",
+      "CG-0004",
+      "CG-0018",
+      "CG-0021",
+      "CG-0022",
+      "CG-0002",
+      "CG-0005",
+      "CG-0006",
+      "CG-0007",
+      "CG-0008",
+      "CG-0010",
+      "CG-0011",
+      "CG-0019",
+      "CG-0020",
+      "CG-0023"
+    ],
+    "fix_next": [
+      "CG-0009"
+    ],
+    "backlog": [
+      "CG-0003",
+      "CG-0012",
+      "CG-0013",
+      "CG-0014",
+      "CG-0015",
+      "CG-0016",
+      "CG-0017"
+    ]
+  },
+  "validation_record": {
+    "status": "approved",
+    "defects": [],
+    "advisories": [
+      {
+        "check": "judgement",
+        "finding_id": "CG-0004",
+        "message": "CG-0004: The finding is not well-supported by the evidence: the secret value is masked, so the report cannot actually confirm it is a Stripe access token from the snippet alone. The issue may still be real, but the title overstates certainty.",
+        "advisory": true
+      },
+      {
+        "check": "judgement",
+        "finding_id": "CG-0023",
+        "message": "CG-0023: The suggested fix is incomplete and partially incorrect: upgrading pyyaml to 5.4 or later may help, but the report claims version 5.3 has CVE-2025-50460, which is not a valid/established issue for that old release. The wording is unreliable as written.",
+        "advisory": true
+      }
+    ],
+    "checks": [
+      "required fields",
+      "file paths exist",
+      "line numbers in range",
+      "evidence at stated lines",
+      "summary counts match details",
+      "no duplicates",
+      "CWE/OWASP well formed",
+      "references are known sources",
+      "gate result matches policy",
+      "judgement (LLM)"
+    ],
+    "attempt": 1
+  },
+  "removed_after_report_validation": []
+}

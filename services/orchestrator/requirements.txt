@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+pydantic
+langgraph
+httpx
+prometheus-client
+opentelemetry-sdk
+opentelemetry-exporter-otlp-proto-http
+opentelemetry-instrumentation-fastapi
+opentelemetry-instrumentation-httpx

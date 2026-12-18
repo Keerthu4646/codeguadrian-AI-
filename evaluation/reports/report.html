@@ -1,0 +1,319 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>CodeGuardian AI report – seeded_repo</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#101828}
+h1{margin-bottom:0} h2{border-bottom:1px solid #eaecf0;padding-bottom:4px;margin-top:32px}
+table{border-collapse:collapse} td,th{border:1px solid #eaecf0;padding:6px 12px;text-align:center}
+.sev td{min-width:80px} .muted{color:#667085;font-size:13px}
+.card{border:1px solid #eaecf0;border-left:5px solid;border-radius:6px;padding:12px 16px;margin:12px 0}
+.hdr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{color:#fff;border-radius:10px;padding:1px 8px;font-size:12px} .grey{background:#667085}
+pre{background:#f9fafb;border:1px solid #eaecf0;padding:8px;overflow-x:auto;font-size:13px}
+.gate{font-size:18px;padding:8px 12px;border-radius:6px;display:inline-block}
+.gate.block{background:#fee4e2} .gate.approve,.gate.approve_with_warnings{background:#dcfae6}
+</style></head><body>
+<h1>CodeGuardian AI – Code Review Report</h1>
+<p class="muted">seeded_repo @ main · 2026-12-15 03:51 UTC · scan seeded-sample</p>
+<p class="gate block">PR gate: <b>BLOCK</b></p>
+<h2>1. Executive summary</h2>
+<p>Overall risk: <b>High</b> · 23 findings</p>
+<table class="sev"><tr><td style="color:#b42318"><b>5</b><br>critical</td><td style="color:#c4320a"><b>10</b><br>major</td><td style="color:#b54708"><b>1</b><br>minor</td><td style="color:#475467"><b>7</b><br>info</td></tr></table>
+<h2>2. Scope and method</h2>
+<p>Files scanned: 10 · Tools: bandit, ruff, pip-audit, gitleaks
+ · Model: gpt-5.4-mini · Knowledge sources: 11</p>
+<h2>3. Findings overview</h2>
+<table><tr><th></th><th>critical</th><th>major</th><th>minor</th><th>info</th></tr><tr><th>vulnerability</th><td>5</td><td>5</td><td>0</td><td>0</td></tr><tr><th>bug</th><td>0</td><td>5</td><td>1</td><td>1</td></tr><tr><th>error</th><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th>code smell</th><td>0</td><td>0</td><td>0</td><td>6</td></tr></table>
+<p>Since the last scan: <b>0</b> new · <b>0</b> existing · <b>0</b> fixed
+</p>
+<p><b>Top risky files</b></p><ol><li>app/orders.py <span class="muted">(risk 22)</span></li><li>app/serialization.py <span class="muted">(risk 20)</span></li><li>app/utils/shell.py <span class="muted">(risk 20)</span></li><li>app/config.py <span class="muted">(risk 16)</span></li><li>app/admin.py <span class="muted">(risk 10)</span></li></ol>
+<h2>4. Detailed findings</h2><div class="card" style="border-left-color:#b42318">
+<div class="hdr"><b>CG-0001: subprocess call with shell=True identified, security issue.</b>
+<span class="pill" style="background:#b42318">critical</span>
+<span class="pill grey">vulnerability</span></div>
+<div class="muted">app/admin.py, lines 8–8 · confidence 0.99</div>
+<pre>return subprocess.call(&quot;python reports/&quot; + name + &quot;.py&quot;, shell=True)</pre>
+<p>Building a shell command from input and running it with `shell=True` allows command injection if `name` is attacker-controlled. This can lead to arbitrary code execution on the server.</p>
+<p><b>Suggested fix:</b> Avoid the shell and pass arguments as a list to `subprocess.run`/`call`. For example:
+```python
+from pathlib import Path
+import subprocess
+
+script = Path(&quot;reports&quot;) / f&quot;{name}.py&quot;
+return subprocess.run([&quot;python&quot;, str(script)], check=False)
+``` (See https://bandit.readthedocs.io/en/1.9.4/plugins/b602_subprocess_popen_with_shell_equals_true.html)</p>
+<div class="muted">CWE-78 · A03:2021 · bandit:B602</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/78.html">https://cwe.mitre.org/data/definitions/78.html</a></div></div><div class="card" style="border-left-color:#b42318">
+<div class="hdr"><b>CG-0004: Hard-coded secret: Found a Stripe Access Token, posing a risk to payment processing services and sensitive financial data.</b>
+<span class="pill" style="background:#b42318">critical</span>
+<span class="pill grey">vulnerability</span></div>
+<div class="muted">app/config.py, lines 8–8 · confidence 0.97</div>
+<pre>PAYMENT_API_KEY = &quot;sk_l*************************************&quot;</pre>
+<p>A credential is stored in source code, where anyone with repository access can read it.</p>
+<p><b>Suggested fix:</b> Remove the secret, rotate it, and load it from Azure Key Vault or an environment variable.</p>
+<div class="muted">CWE-798 · A07:2021 · gitleaks:stripe-access-token</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/798.html">https://cwe.mitre.org/data/definitions/798.html</a> · remediation/secrets-crypto-deserialisation-fixes.md</div></div><div class="card" style="border-left-color:#b42318">
+<div class="hdr"><b>CG-0018: Pickle and modules that wrap it can be unsafe when used to deserialize untrusted data, possible security issue.</b>
+<span class="pill" style="background:#b42318">critical</span>
+<span class="pill grey">vulnerability</span></div>
+<div class="muted">app/serialization.py, lines 7–7 · confidence 0.99</div>
+<pre>return pickle.loads(blob)</pre>
+<p>`pickle.loads` can execute arbitrary code when fed untrusted data, so deserializing attacker-controlled input is dangerous. This can lead to remote code execution.</p>
+<p><b>Suggested fix:</b> Use a safe serialization format such as JSON for untrusted data, or only unpickle data that is fully trusted and integrity-protected. For example:
+```python
+import json
+
+return json.loads(blob)
+``` (See https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_calls.html#b301-pickle)</p>
+<div class="muted">CWE-502 · A08:2021 · bandit:B301</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/502.html">https://cwe.mitre.org/data/definitions/502.html</a></div></div><div class="card" style="border-left-color:#b42318">
+<div class="hdr"><b>CG-0021: Starting a process with a shell, possible injection detected, security issue.</b>
+<span class="pill" style="background:#b42318">critical</span>
+<span class="pill grey">vulnerability</span></div>
+<div class="muted">app/utils/shell.py, lines 7–7 · confidence 0.99</div>
+<pre>return os.system(&quot;ping -c 1 &quot; + host)</pre>
+<p>Passing a composed string to `os.system` executes it through a shell, so hostile `host` input can inject extra commands. This can result in arbitrary command execution.</p>
+<p><b>Suggested fix:</b> Avoid the shell and pass arguments as a list to `subprocess.run`. For example:
+```python
+import subprocess
+
+return subprocess.run([&quot;ping&quot;, &quot;-c&quot;, &quot;1&quot;, host], check=False)
+``` (See https://bandit.readthedocs.io/en/1.9.4/plugins/b605_start_process_with_a_shell.html)</p>
+<div class="muted">CWE-78 · A03:2021 · bandit:B605</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/78.html">https://cwe.mitre.org/data/definitions/78.html</a></div></div><div class="card" style="border-left-color:#b42318">
+<div class="hdr"><b>CG-0022: subprocess call with shell=True identified, security issue.</b>
+<span class="pill" style="background:#b42318">critical</span>
+<span class="pill grey">vulnerability</span></div>
+<div class="muted">app/utils/shell.py, lines 11–11 · confidence 0.99</div>
+<pre>return subprocess.run(&quot;tar -czf backup.tgz &quot; + folder, shell=True)</pre>
+<p>Using `shell=True` with a concatenated command string allows shell injection if `folder` is untrusted. An attacker could run arbitrary commands while creating the archive.</p>
+<p><b>Suggested fix:</b> Build the command as a list and avoid `shell=True`. For example:
+```python
+import subprocess
+
+return subprocess.run([
+    &quot;tar&quot;, &quot;-czf&quot;, &quot;backup.tgz&quot;, folder
+], check=False)
+``` (See https://bandit.readthedocs.io/en/1.9.4/plugins/b602_subprocess_popen_with_shell_equals_true.html)</p>
+<div class="muted">CWE-78 · A03:2021 · bandit:B602</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/78.html">https://cwe.mitre.org/data/definitions/78.html</a></div></div><div class="card" style="border-left-color:#c4320a">
+<div class="hdr"><b>CG-0002: Possible hardcoded password: &#x27;admi****&#x27;</b>
+<span class="pill" style="background:#c4320a">major</span>
+<span class="pill grey">vulnerability</span></div>
+<div class="muted">app/config.py, lines 7–7 · confidence 0.99</div>
+<pre>password = &quot;admi****&quot;</pre>
+<p>The password is hardcoded in source code, which makes it easy to leak through version control or logs. Anyone who can read the code can recover the credential.</p>
+<p><b>Suggested fix:</b> Move the password to a secret store or environment variable and read it at runtime. For example:
+```python
+import os
+
+password = os.environ[&quot;APP_PASSWORD&quot;]
+``` (See https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html)</p>
+<div class="muted">CWE-259 · A07:2021 · bandit:B105</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/798.html">https://cwe.mitre.org/data/definitions/798.html</a> · remediation/secrets-crypto-deserialisation-fixes.md</div></div><div class="card" style="border-left-color:#c4320a">
+<div class="hdr"><b>CG-0005: Possible SQL injection vector through string-based query construction.</b>
+<span class="pill" style="background:#c4320a">major</span>
+<span class="pill grey">vulnerability</span></div>
+<div class="muted">app/db/users.py, lines 9–9 · confidence 0.98</div>
+<pre>query = &quot;SELECT * FROM users WHERE name = &#x27;%s&#x27;&quot; % name</pre>
+<p>String formatting is used to build a SQL query, so untrusted `name` values can break out of the string and inject SQL. This can expose or modify database data.</p>
+<p><b>Suggested fix:</b> Use parameterized queries so the database driver handles escaping. For example:
+```python
+query = &quot;SELECT * FROM users WHERE name = ?&quot;
+conn.execute(query, (name,))
+``` (See https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html)</p>
+<div class="muted">CWE-89 · A03:2021 · bandit:B608</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/89.html">https://cwe.mitre.org/data/definitions/89.html</a> · remediation/sql-and-command-injection-fixes.md</div></div><div class="card" style="border-left-color:#c4320a">
+<div class="hdr"><b>CG-0006: Possible SQL injection vector through string-based query construction.</b>
+<span class="pill" style="background:#c4320a">major</span>
+<span class="pill grey">vulnerability</span></div>
+<div class="muted">app/db/users.py, lines 17–17 · confidence 0.97</div>
+<pre>conn.execute(f&quot;DELETE FROM users WHERE id = {user_id}&quot;)</pre>
+<p>Interpolating `user_id` directly into SQL makes the statement injectable if the value is not fully trusted. An attacker could alter the query and delete unintended rows.</p>
+<p><b>Suggested fix:</b> Use a parameterized delete statement instead of f-strings. For example:
+```python
+conn.execute(&quot;DELETE FROM users WHERE id = ?&quot;, (user_id,))
+``` (See https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html)</p>
+<div class="muted">CWE-89 · A03:2021 · bandit:B608</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/89.html">https://cwe.mitre.org/data/definitions/89.html</a> · remediation/sql-and-command-injection-fixes.md</div></div><div class="card" style="border-left-color:#c4320a">
+<div class="hdr"><b>CG-0007: Missing customer existence check</b>
+<span class="pill" style="background:#c4320a">major</span>
+<span class="pill grey">bug</span></div>
+<div class="muted">app/orders.py, lines 8–9 · confidence 0.98</div>
+<pre>customer = customers.get(customer_id)
+    return customer[&quot;name&quot;].upper()</pre>
+<p>If `customer_id` is absent, `customers.get()` returns `None` and the next line dereferences it with `customer[&quot;name&quot;]`, causing a `TypeError`. This makes the function crash on unknown customer IDs instead of handling the missing record gracefully.</p>
+<p><b>Suggested fix:</b> Check for `None` before accessing fields, and decide on a fallback such as returning a default label or raising a controlled exception.</p>
+<div class="muted">CWE-476 · llm:scanner</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/476.html">https://cwe.mitre.org/data/definitions/476.html</a></div></div><div class="card" style="border-left-color:#c4320a">
+<div class="hdr"><b>CG-0008: Out-of-range access in total</b>
+<span class="pill" style="background:#c4320a">major</span>
+<span class="pill grey">bug</span></div>
+<div class="muted">app/orders.py, lines 14–14 · confidence 0.99</div>
+<pre>for i in range(len(prices) + 1):</pre>
+<p>The loop runs one step past the last valid index, so `prices[i]` will raise `IndexError` when `i == len(prices)`. This makes `total()` fail for every non-empty input and also for an empty list on the first iteration.</p>
+<p><b>Suggested fix:</b> Iterate directly over the values with `for price in prices:` or change the range to `range(len(prices))` if indexing is required.</p>
+<div class="muted">CWE-193 · llm:scanner</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/193.html">https://cwe.mitre.org/data/definitions/193.html</a></div></div><div class="card" style="border-left-color:#c4320a">
+<div class="hdr"><b>CG-0010: Connection never closed</b>
+<span class="pill" style="background:#c4320a">major</span>
+<span class="pill grey">bug</span></div>
+<div class="muted">app/orders.py, lines 25–26 · confidence 1.0</div>
+<pre>conn = sqlite3.connect(DB_PATH)
+    return conn.execute(&quot;SELECT COUNT(*) FROM orders&quot;).fetchone()[0]</pre>
+<p>The database connection is opened but never closed, so resources can leak under repeated use. Over time this can exhaust file descriptors or database connections and cause failures.</p>
+<p><b>Suggested fix:</b> Use a context manager if supported, or wrap the connection in `try/finally` and call `conn.close()` on every path after the query completes.</p>
+<div class="muted">CWE-772 · llm:scanner</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/772.html">https://cwe.mitre.org/data/definitions/772.html</a></div></div><div class="card" style="border-left-color:#c4320a">
+<div class="hdr"><b>CG-0011: Do not use mutable data structures for parameter defaults</b>
+<span class="pill" style="background:#c4320a">major</span>
+<span class="pill grey">bug</span></div>
+<div class="muted">app/orders.py, lines 29–29 · confidence 1.0</div>
+<pre>def add_item(item, basket=[]):</pre>
+<p>Using a mutable default argument means the same list instance is shared across calls. This can cause items from previous calls to persist unexpectedly and create hard-to-debug behavior.</p>
+<p><b>Suggested fix:</b> Default the argument to `None` and create a new list inside the function. For example:
+```python
+def add_item(item, basket=None):
+    if basket is None:
+        basket = []
+    basket.append(item)
+    return basket
+```</p>
+<div class="muted">ruff:B006</div></div><div class="card" style="border-left-color:#c4320a">
+<div class="hdr"><b>CG-0019: Password hashing lacks salt</b>
+<span class="pill" style="background:#c4320a">major</span>
+<span class="pill grey">bug</span></div>
+<div class="muted">app/serialization.py, lines 10–11 · confidence 0.95</div>
+<pre>def hash_password(pw):
+    return hashlib.md5(pw.encode()).hexdigest()</pre>
+<p>This helper returns a plain MD5 digest of the password, which is unsalted and fast to crack if the database is leaked. Even without tool-reported MD5 concerns, this is a serious password storage flaw.</p>
+<p><b>Suggested fix:</b> Replace MD5 with a slow password-hashing scheme such as Argon2, bcrypt, scrypt, or `hashlib.pbkdf2_hmac` using a per-password random salt from `secrets.token_bytes()`.</p>
+<div class="muted">CWE-328 · A02:2021 · llm:scanner</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/328.html">https://cwe.mitre.org/data/definitions/328.html</a></div></div><div class="card" style="border-left-color:#c4320a">
+<div class="hdr"><b>CG-0020: Use of weak MD5 hash for security. Consider usedforsecurity=False</b>
+<span class="pill" style="background:#c4320a">major</span>
+<span class="pill grey">vulnerability</span></div>
+<div class="muted">app/serialization.py, lines 11–11 · confidence 0.99</div>
+<pre>return hashlib.md5(pw.encode()).hexdigest()</pre>
+<p>MD5 is a weak hashing algorithm and should not be used for password or security-sensitive hashing. Its collisions make it unsuitable for protecting secrets.</p>
+<p><b>Suggested fix:</b> Use a modern password hashing scheme like `bcrypt`, `scrypt`, or `argon2`; if you only need a general-purpose hash, use SHA-256 or stronger. For example:
+```python
+import hashlib
+
+return hashlib.sha256(pw.encode()).hexdigest()
+``` (See https://bandit.readthedocs.io/en/1.9.4/plugins/b324_hashlib.html)</p>
+<div class="muted">CWE-327 · A02:2021 · bandit:B324</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/328.html">https://cwe.mitre.org/data/definitions/328.html</a></div></div><div class="card" style="border-left-color:#c4320a">
+<div class="hdr"><b>CG-0023: Vulnerable dependency pyyaml 5.3 (4 known issues)</b>
+<span class="pill" style="background:#c4320a">major</span>
+<span class="pill grey">vulnerability</span></div>
+<div class="muted">requirements.txt, lines 1–1 · confidence 0.98</div>
+<pre>pyyaml==5.3</pre>
+<p>pyyaml 5.3 has known vulnerabilities: CVE-2020-14343, CVE-2020-1747, CVE-2025-50460.</p>
+<p><b>Suggested fix:</b> Upgrade pyyaml to 5.4 or later.</p>
+<div class="muted">CWE-1395 · A06:2021 · pip-audit:PYSEC-2020-96</div><div class="muted">Sources: <a href="https://cwe.mitre.org/data/definitions/1395.html">https://cwe.mitre.org/data/definitions/1395.html</a></div></div><div class="card" style="border-left-color:#b54708">
+<div class="hdr"><b>CG-0009: Use a context manager for opening files</b>
+<span class="pill" style="background:#b54708">minor</span>
+<span class="pill grey">bug</span></div>
+<div class="muted">app/orders.py, lines 20–20 · confidence 1.0</div>
+<pre>f = open(path)</pre>
+<p>Opening files without a context manager can leave file handles unclosed if an error occurs. That can leak resources and cause file-locking or data-flush issues.</p>
+<p><b>Suggested fix:</b> Use `with open(...)` so the file is always closed. For example:
+```python
+with open(path) as f:
+    data = f.read()
+```</p>
+<div class="muted">ruff:SIM115</div></div><div class="card" style="border-left-color:#475467">
+<div class="hdr"><b>CG-0003: Lowercase secret name</b>
+<span class="pill" style="background:#475467">info</span>
+<span class="pill grey">code smell</span></div>
+<div class="muted">app/config.py, lines 7–7 · confidence 0.98</div>
+<pre>password = &quot;admin123&quot;</pre>
+<p>A lowercase variable name for a credential makes it easy to miss in review and can encourage treating a real secret as ordinary config. Even aside from the hard-coded value already flagged by tools, this naming pattern is a maintainability and security smell.</p>
+<p><b>Suggested fix:</b> Rename credential variables to a clear constant-style name if they must exist temporarily, but preferably remove the secret from source and load it from a secure secret store or environment variable.</p>
+<div class="muted">llm:scanner</div></div><div class="card" style="border-left-color:#475467">
+<div class="hdr"><b>CG-0012: `json` imported but unused</b>
+<span class="pill" style="background:#475467">info</span>
+<span class="pill grey">code smell</span></div>
+<div class="muted">app/reports.py, lines 2–2 · confidence 0.99</div>
+<pre>import json</pre>
+<p>The `json` import is not used anywhere in the file. Unused imports add noise and can hide real dependencies.</p>
+<p><b>Suggested fix:</b> Remove the unused import line:
+```python
+# remove: import json
+```</p>
+<div class="muted">ruff:F401</div></div><div class="card" style="border-left-color:#475467">
+<div class="hdr"><b>CG-0013: Local variable `unused_total` is assigned to but never used</b>
+<span class="pill" style="background:#475467">info</span>
+<span class="pill grey">code smell</span></div>
+<div class="muted">app/reports.py, lines 7–7 · confidence 0.99</div>
+<pre>unused_total = len(data)</pre>
+<p>`unused_total` is assigned but never read, so it has no effect. This adds dead code and makes the function harder to understand.</p>
+<p><b>Suggested fix:</b> Remove the assignment, or use the variable if it was intended for logic or output. For example:
+```python
+# unused_total = len(data)  # remove if not needed
+```</p>
+<div class="muted">ruff:F841</div></div><div class="card" style="border-left-color:#475467">
+<div class="hdr"><b>CG-0014: Too many parameters in function definition (8 &gt; 5)</b>
+<span class="pill" style="background:#475467">info</span>
+<span class="pill grey">code smell</span></div>
+<div class="muted">app/reports.py, lines 15–15 · confidence 0.98</div>
+<pre>def build_report(title, rows, author, date, fmt, footer, logo, colour):</pre>
+<p>The function takes too many parameters, which makes it harder to read, call correctly, and maintain. This often indicates that related values should be grouped together.</p>
+<p><b>Suggested fix:</b> Group related settings into a dictionary or a small dataclass/object and pass that instead. For example:
+```python
+from dataclasses import dataclass
+
+@dataclass
+class ReportOptions:
+    title: str
+    fmt: str
+    footer: str
+    logo: str
+    colour: str
+
+
+def build_report(rows, author, date, options: ReportOptions):
+    ...
+```</p>
+<div class="muted">ruff:PLR0913</div></div><div class="card" style="border-left-color:#475467">
+<div class="hdr"><b>CG-0015: Try, Except, Pass detected.</b>
+<span class="pill" style="background:#475467">info</span>
+<span class="pill grey">code smell</span></div>
+<div class="muted">app/reports.py, lines 26–27 · confidence 0.99</div>
+<pre>except:
+        pass</pre>
+<p>A bare `except: pass` hides all errors, including unexpected ones. This can mask bugs and leave the program in a broken state without any visibility.</p>
+<p><b>Suggested fix:</b> Catch the specific exception you expect and handle or log it. For example:
+```python
+try:
+    ...
+except ValueError:
+    logger.exception(&quot;Failed to process value&quot;)
+``` (See https://bandit.readthedocs.io/en/1.9.4/plugins/b110_try_except_pass.html)</p>
+<div class="muted">CWE-703 · bandit:B110</div></div><div class="card" style="border-left-color:#475467">
+<div class="hdr"><b>CG-0016: Unreachable print statement</b>
+<span class="pill" style="background:#475467">info</span>
+<span class="pill grey">bug</span></div>
+<div class="muted">app/reports.py, lines 31–32 · confidence 0.99</div>
+<pre>return &quot;done&quot;
+    print(&quot;finished with&quot;, code)</pre>
+<p>The `print` after the unconditional return can never execute, so the debugging or logging message is dead code. This makes the function misleading and may hide intended behavior.</p>
+<p><b>Suggested fix:</b> Move the `print` before the return if it is needed, or remove the dead code entirely.</p>
+<div class="muted">llm:scanner</div></div><div class="card" style="border-left-color:#475467">
+<div class="hdr"><b>CG-0017: Too many statements (49 &gt; 30)</b>
+<span class="pill" style="background:#475467">info</span>
+<span class="pill grey">code smell</span></div>
+<div class="muted">app/reports.py, lines 61–61 · confidence 0.98</div>
+<pre>def process_everything(rows):</pre>
+<p>This function does too many things at once, which makes it difficult to test, review, and change safely. Large multi-step functions are more likely to contain hidden bugs.</p>
+<p><b>Suggested fix:</b> Break the function into smaller helper functions, each handling one part of the workflow. For example:
+```python
+def process_everything(rows):
+    cleaned = clean_rows(rows)
+    validated = validate_rows(cleaned)
+    return render_rows(validated)
+```</p>
+<div class="muted">ruff:PLR0915</div></div>
+<h2>5. Suppressed and rejected findings</h2>
+<p><b>Suppressed by developer feedback</b></p><ul><li>None</li></ul>
+<p><b>Rejected by the Code Validation Agent</b></p><ul><li>app/admin.py:4 – Consider possible security implications associated with the subprocess module. <span class="muted">(importing a module is not a vulnerability by itself)</span></li><li>app/db/users.py:10 – Database connection may leak on execute failure <span class="muted">(validator: The connection is closed immediately after `fetchall()` at line 11, so there is no leak pattern here; execute failure would just raise before the close, but the code does not show an unclosed resource bug in normal flow.)</span></li><li>app/db/users.py:18 – Database connection may leak on execute failure <span class="muted">(validator: `conn.commit()` is followed by `conn.close()`, so there is no database connection leak shown by these lines.)</span></li><li>app/reports.py:24 – Export swallows write errors <span class="muted">(validator: `export()` only writes to `sys.stdout` and the `except: pass` suppresses errors intentionally; there is no write-to-file failure path here.)</span></li><li>app/reports.py:36 – Use a single `if` statement instead of nested `if` statements <span class="muted">(validator: The nesting in `classify()` is just a stylistic pattern; each nested check is still evaluated normally.)</span></li><li>app/reports.py:36 – Nested order checks drop valid states <span class="muted">(validator: `classify()` does not drop valid states; it simply returns `&quot;complete&quot;` only when all flags are truthy, otherwise `&quot;open&quot;`.)</span></li><li>app/reports.py:53 – Duplicate totals logic <span class="muted">(validator: `monthly_totals()` and `yearly_totals()` are intentionally duplicated but functionally identical, which is a style issue only.)</span></li><li>app/serialization.py:3 – Consider possible security implications associated with pickle module. <span class="muted">(importing a module is not a vulnerability by itself)</span></li><li>app/utils/shell.py:3 – Consider possible security implications associated with the subprocess module. <span class="muted">(importing a module is not a vulnerability by itself)</span></li><li>app/utils/shell.py:16 – Starting a process with a partial executable path <span class="muted">(validator: This uses an argument list with `shell=False` by default, so there is no partial-path shell injection issue here.)</span></li></ul>
+<h2>6. Dependency and secret scan</h2>
+<p>Vulnerable dependencies: CG-0023<br>
+Secrets (masked in evidence): CG-0004, CG-0002</p>
+<h2>7. Code quality</h2><p>6 code-smell findings: CG-0003, CG-0012, CG-0013, CG-0014, CG-0015, CG-0017</p>
+<h2>8. Recommendations</h2>
+<p><b>Fix first</b> (critical/major): CG-0001, CG-0004, CG-0018, CG-0021, CG-0022, CG-0002, CG-0005, CG-0006, CG-0007, CG-0008, CG-0010, CG-0011, CG-0019, CG-0020, CG-0023<br>
+<b>Fix next</b> (minor): CG-0009<br>
+<b>Backlog</b> (code quality): CG-0003, CG-0012, CG-0013, CG-0014, CG-0015, CG-0016, CG-0017</p>
+<h2>9. Validation record</h2>
+<p>Report Validation Agent: <b>approved</b> · 10 checks
+</p>
+<p class="muted">Appendix: the full structured data is in report.json.</p>
+</body></html>

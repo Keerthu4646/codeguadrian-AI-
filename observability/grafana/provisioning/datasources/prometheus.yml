@@ -1,0 +1,31 @@
+apiVersion: 1
+datasources:
+  - name: Prometheus                # metrics
+    uid: prometheus                 # the community dashboards are rewritten to this uid
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    jsonData:
+      timeInterval: 15s
+
+  - name: Jaeger                    # traces
+    uid: jaeger
+    type: jaeger
+    access: proxy
+    url: http://jaeger:16686
+
+  - name: Elasticsearch logs        # logs (same data as Kibana)
+    uid: elasticsearch-logs
+    type: elasticsearch
+    access: proxy
+    url: http://elasticsearch:9200
+    jsonData:
+      index: codeguardian-logs-*
+      timeField: "@timestamp"
+      logMessageField: message
+      logLevelField: level
+      dataLinks:                    # click a trace_id in a log line -> open the trace in Jaeger
+        - field: trace_id
+          datasourceUid: jaeger
+          url: "${__value.raw}"

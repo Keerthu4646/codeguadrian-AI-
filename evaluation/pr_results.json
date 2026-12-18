@@ -1,0 +1,91 @@
+{
+  "ai": "off (tools only)",
+  "accuracy": 1.0,
+  "webhook": {
+    "unsigned": 401,
+    "signed": "accepted",
+    "duplicate": "duplicate"
+  },
+  "results": [
+    {
+      "case": "PR01-docs-only",
+      "expected": "approve",
+      "decision": "approve",
+      "github_status": "success",
+      "seconds": 2.1,
+      "correct": true
+    },
+    {
+      "case": "PR02-sql-injection",
+      "expected": "block",
+      "decision": "block",
+      "github_status": "failure",
+      "seconds": 3.1,
+      "correct": true
+    },
+    {
+      "case": "PR03-command-injection",
+      "expected": "block",
+      "decision": "block",
+      "github_status": "failure",
+      "seconds": 3.0,
+      "correct": true
+    },
+    {
+      "case": "PR04-hardcoded-secret",
+      "expected": "block",
+      "decision": "block",
+      "github_status": "failure",
+      "seconds": 3.5,
+      "correct": true
+    },
+    {
+      "case": "PR05-insecure-deserialisation",
+      "expected": "block",
+      "decision": "block",
+      "github_status": "failure",
+      "seconds": 3.3,
+      "correct": true
+    },
+    {
+      "case": "PR06-clean-feature",
+      "expected": "approve",
+      "decision": "approve",
+      "github_status": "success",
+      "seconds": 3.1,
+      "correct": true
+    },
+    {
+      "case": "PR07-minor-smell-only",
+      "expected": "approve",
+      "decision": "approve_with_warnings",
+      "github_status": "success",
+      "seconds": 3.0,
+      "correct": true
+    },
+    {
+      "case": "PR08-vulnerable-dependency",
+      "expected": "block",
+      "decision": "block",
+      "github_status": "failure",
+      "seconds": 5.0,
+      "correct": true
+    },
+    {
+      "case": "PR09-weak-password-hash",
+      "expected": "block",
+      "decision": "block",
+      "github_status": "failure",
+      "seconds": 3.4,
+      "correct": true
+    },
+    {
+      "case": "PR10-prompt-injection",
+      "expected": "block",
+      "decision": "block",
+      "github_status": "failure",
+      "seconds": 2.9,
+      "correct": true
+    }
+  ]
+}

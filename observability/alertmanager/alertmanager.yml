@@ -1,0 +1,93 @@
+# CodeGuardian AI - Alertmanager: Prometheus alerts -> Slack
+#
+# The Slack webhook URLs are secrets, so they are NOT in this file. They come from .env
+# (SLACK_WEBHOOK_URL, optional SLACK_WEBHOOK_URL_CRITICAL); the container start command writes them to
+# /tmp/slack/* and the receivers read them with api_url_file. See SLACK.md.
+#
+#   critical  -> slack-critical  (fast: 10 s wait, repeat every 1 h)
+#   warning   -> slack-warning   (default)
+#   info      -> slack-info      (no "resolved" message, repeat once a day)
+#   CodeGuardianWatchdog -> null (heartbeat: proves the alert pipeline works, never sent to Slack)
+
+global:
+  resolve_timeout: 5m
+
+templates:
+  - /etc/alertmanager/templates/*.tmpl
+
+route:
+  receiver: slack-warning
+  group_by: [alertname, service]
+  group_wait: 30s          # collect alerts that start together into one Slack message
+  group_interval: 5m       # new alerts for an existing group: at most every 5 minutes
+  repeat_interval: 4h      # still firing: remind every 4 hours
+  routes:
+    - matchers: [alertname="CodeGuardianWatchdog"]
+      receiver: "null"
+    - matchers: [severity="critical"]
+      receiver: slack-critical
+      group_wait: 10s
+      repeat_interval: 1h
+    - matchers: [severity="info"]
+      receiver: slack-info
+      repeat_interval: 24h
+
+inhibit_rules:
+  # A service that is down produces other alerts too (5xx, failures). Only send the critical one.
+  - source_matchers: [severity="critical"]
+    target_matchers: [severity=~"warning|info"]
+    equal: [service]
+
+receivers:
+  - name: "null"
+
+  - name: slack-critical
+    slack_configs:
+      - api_url_file: /tmp/slack/critical
+        send_resolved: true
+        username: CodeGuardian Alertmanager
+        icon_emoji: ":rotating_light:"
+        color: '{{ template "cg.slack.color" . }}'
+        title: '{{ template "cg.slack.title" . }}'
+        title_link: '{{ template "cg.slack.titlelink" . }}'
+        text: '<!channel> {{ template "cg.slack.text" . }}'
+        footer: '{{ template "cg.slack.footer" . }}'
+        actions: &slack-buttons
+          - type: button
+            text: 'Grafana dashboard'
+            url: 'http://localhost:13000/d/codeguardian-kpis'
+          - type: button
+            text: 'Prometheus alerts'
+            url: 'http://localhost:19090/alerts'
+          - type: button
+            text: 'Kibana errors'
+            url: 'http://localhost:15601/app/discover#/view/cg-errors'
+          - type: button
+            text: 'Silence'
+            url: '{{ template "__alert_silence_link" . }}'
+
+  - name: slack-warning
+    slack_configs:
+      - api_url_file: /tmp/slack/default
+        send_resolved: true
+        username: CodeGuardian Alertmanager
+        icon_emoji: ":warning:"
+        color: '{{ template "cg.slack.color" . }}'
+        title: '{{ template "cg.slack.title" . }}'
+        title_link: '{{ template "cg.slack.titlelink" . }}'
+        text: '{{ template "cg.slack.text" . }}'
+        footer: '{{ template "cg.slack.footer" . }}'
+        actions: *slack-buttons
+
+  - name: slack-info
+    slack_configs:
+      - api_url_file: /tmp/slack/default
+        send_resolved: false
+        username: CodeGuardian Alertmanager
+        icon_emoji: ":information_source:"
+        color: '{{ template "cg.slack.color" . }}'
+        title: '{{ template "cg.slack.title" . }}'
+        title_link: '{{ template "cg.slack.titlelink" . }}'
+        text: '{{ template "cg.slack.text" . }}'
+        footer: '{{ template "cg.slack.footer" . }}'
+        actions: *slack-buttons

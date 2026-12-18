@@ -1,0 +1,65 @@
+# CodeGuardian AI - application alerts. Firing alerts go to Alertmanager -> Slack (see SLACK.md).
+# Labels used by Alertmanager:  severity (critical | warning | info) picks the Slack route,
+#                               service groups the messages and lets "service down" mute its side effects.
+# Annotations shown in Slack:   summary (bold line), description, runbook ("What to do").
+groups:
+  - name: codeguardian-alerts
+    rules:
+      - alert: CodeGuardianServiceDown
+        expr: up{job=~"codeguardian-.*"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.service }} is down"
+          description: "Prometheus cannot scrape {{ $labels.instance }} for 2 minutes."
+          runbook: "docker compose ps {{ $labels.service }}  then  docker compose logs --tail 100 {{ $labels.service }}  (restart: docker compose up -d {{ $labels.service }})"
+      - alert: CodeGuardianPRGateSlow
+        expr: codeguardian:pr_gate_latency_seconds:p95_1h > 300
+        for: 10m
+        labels: {severity: warning, service: orchestrator}
+        annotations:
+          summary: "PR gate p95 latency above the 5-minute target"
+          description: "p95 of PR-mode scans over the last hour is {{ $value | humanizeDuration }}."
+          runbook: "Open the slowest scan in Jaeger (service orchestrator, operation scan) and check which step.* span is longest."
+      - alert: CodeGuardianScanFailures
+        expr: codeguardian:scan_failure_ratio:1h > 0.10
+        for: 10m
+        labels: {severity: warning, service: orchestrator}
+        annotations:
+          summary: "More than 10% of scans failed in the last hour"
+          description: "Failure ratio is {{ $value | humanizePercentage }}."
+          runbook: "Kibana -> saved search 'CodeGuardian - errors and warnings' shows the failing step and scan_id."
+      - alert: CodeGuardianHigh5xx
+        expr: >
+          label_replace(
+            sum by (app_name) (rate(fastapi_responses_total{status_code=~"5.."}[5m]))
+              / sum by (app_name) (rate(fastapi_responses_total[5m])),
+            "service", "$1", "app_name", "(.*)") > 0.05
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.app_name }} returns more than 5% HTTP 5xx"
+          description: "{{ $value | humanizePercentage }} of responses in the last 5 minutes were 5xx."
+          runbook: "Kibana: service : \"{{ $labels.app_name }}\" and level : \"ERROR\" shows the exceptions."
+      - alert: CodeGuardianCostPerScanHigh
+        expr: codeguardian:cost_usd_per_scan:1h > 1
+        for: 15m
+        labels: {severity: warning, service: llm}
+        annotations:
+          summary: "LLM cost per scan above the 1 USD budget (adjust to your Phase 13 budget)"
+          description: "Average cost per scan over the last hour: {{ $value | printf \"%.2f\" }} USD."
+          runbook: "Grafana KPI dashboard -> tokens per agent panel: find the agent that uses the most tokens."
+      - alert: CodeGuardianRecallBelowTarget
+        expr: codeguardian_eval_recall < 0.8
+        labels: {severity: info, service: evaluation}
+        annotations:
+          summary: "Recall {{ $value | humanizePercentage }} for prompt {{ $labels.prompt_version }} is below the 80% target"
+          runbook: "Compare versions in Grafana (evaluation panels) before promoting this prompt version."
+
+      # Heartbeat: always firing. Proves Prometheus -> Alertmanager works; routed to the "null" receiver
+      # (never sent to Slack). Visible at http://localhost:19093.
+      - alert: CodeGuardianWatchdog
+        expr: vector(1)
+        labels: {severity: none}
+        annotations:
+          summary: "Alerting pipeline heartbeat (not sent to Slack)"

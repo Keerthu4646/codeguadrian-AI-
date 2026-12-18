@@ -1,0 +1,29 @@
+{{/* CodeGuardian AI - Slack message layout for Alertmanager (Go templates). */}}
+
+{{ define "cg.slack.title" -}}
+{{ if eq .Status "firing" }}{{ if eq .CommonLabels.severity "critical" }}:red_circle:{{ else if eq .CommonLabels.severity "warning" }}:large_orange_circle:{{ else }}:large_blue_circle:{{ end }} [FIRING:{{ .Alerts.Firing | len }}]{{ else }}:large_green_circle: [RESOLVED]{{ end }} {{ .CommonLabels.alertname }}{{ if .CommonLabels.service }} - {{ .CommonLabels.service }}{{ end }}
+{{- end }}
+
+{{ define "cg.slack.titlelink" -}}
+{{ if gt (len .Alerts) 0 }}{{ (index .Alerts 0).GeneratorURL }}{{ else }}{{ .ExternalURL }}{{ end }}
+{{- end }}
+
+{{ define "cg.slack.color" -}}
+{{ if eq .Status "firing" }}{{ if eq .CommonLabels.severity "critical" }}danger{{ else if eq .CommonLabels.severity "warning" }}warning{{ else }}#439FE0{{ end }}{{ else }}good{{ end }}
+{{- end }}
+
+{{ define "cg.slack.text" -}}
+{{ range .Alerts -}}
+*{{ if eq .Status "firing" }}:fire:{{ else }}:white_check_mark:{{ end }} {{ .Annotations.summary }}*
+{{ if .Annotations.description }}{{ .Annotations.description }}
+{{ end -}}
+> *Severity:* `{{ .Labels.severity }}`{{ if .Labels.service }}   *Service:* `{{ .Labels.service }}`{{ end }}{{ if .Labels.instance }}   *Instance:* `{{ .Labels.instance }}`{{ end }}
+> *Since:* {{ .StartsAt.Format "2006-01-02 15:04:05 MST" }}{{ if eq .Status "resolved" }}   *Resolved:* {{ .EndsAt.Format "2006-01-02 15:04:05 MST" }}{{ end }}
+{{ if .Annotations.runbook }}> *What to do:* {{ .Annotations.runbook }}
+{{ end }}
+{{ end -}}
+{{- end }}
+
+{{ define "cg.slack.footer" -}}
+CodeGuardian AI | Prometheus -> Alertmanager | {{ .CommonLabels.project }}
+{{- end }}

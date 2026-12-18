@@ -1,0 +1,45 @@
+INFO:     Started server process [14224]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:59587 (Press CTRL+C to quit)
+INFO:     127.0.0.1:59613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59621 - "GET /.well-known/agent-card.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59626 - "POST / HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:59644 - "GET /.well-known/agent-card.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59643 - "GET /.well-known/agent-card.json HTTP/1.1" 200 OK
+2026-12-15 09:22:01,863 INFO codeguardian.a2a a2a task agent=scanner-agent skill=scan_files correlation_id=run-all-a2a-1797306716 task=e78d6fff-60a9-49ab-80cd-0b435c38fea2
+INFO:     127.0.0.1:59642 - "GET /.well-known/agent-card.json HTTP/1.1" 200 OK
+2026-12-15 09:22:01,874 INFO codeguardian.a2a a2a task agent=scanner-agent skill=scan_files correlation_id=run-all-a2a-1797306716 task=b8888c1f-41cb-4e56-b2fc-2ab449c7e526
+2026-12-15 09:22:01,881 INFO codeguardian.a2a a2a task agent=scanner-agent skill=scan_files correlation_id=run-all-a2a-1797306716 task=d173737d-bdf0-46cc-8df7-0ebfd565a393
+2026-12-15 09:22:10,843 INFO httpx2 HTTP Request: POST https://keerthana-aifoundry.cognitiveservices.azure.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-15 09:22:10,910 INFO httpx2 HTTP Request: POST https://keerthana-aifoundry.cognitiveservices.azure.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-15 09:22:11,248 INFO httpx2 HTTP Request: POST https://keerthana-aifoundry.cognitiveservices.azure.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-15 09:22:14,383 INFO httpx2 HTTP Request: POST https://keerthana-aifoundry.cognitiveservices.azure.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-15 09:22:14,386 INFO httpx2 HTTP Request: POST https://keerthana-aifoundry.cognitiveservices.azure.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-15 09:22:14,398 INFO codeguardian.a2a a2a done agent=scanner-agent skill=scan_files correlation_id=run-all-a2a-1797306716 seconds=12.5
+2026-12-15 09:22:14,399 INFO codeguardian.a2a a2a done agent=scanner-agent skill=scan_files correlation_id=run-all-a2a-1797306716 seconds=12.5
+INFO:     127.0.0.1:59642 - "POST / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59644 - "POST / HTTP/1.1" 200 OK
+2026-12-15 09:22:14,634 INFO httpx2 HTTP Request: POST https://keerthana-aifoundry.cognitiveservices.azure.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-15 09:22:20,226 INFO httpx2 HTTP Request: POST https://keerthana-aifoundry.cognitiveservices.azure.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-15 09:22:20,237 INFO codeguardian.a2a a2a done agent=scanner-agent skill=scan_files correlation_id=run-all-a2a-1797306716 seconds=18.4
+INFO:     127.0.0.1:59643 - "POST / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59691 - "GET /.well-known/agent-card.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59693 - "GET /.well-known/agent-card.json HTTP/1.1" 200 OK
+2026-12-15 09:23:05,475 INFO codeguardian.a2a a2a task agent=scanner-agent skill=scan_files correlation_id=3b5d1eed-5540-4593-8909-a646477da8ea task=bb2527b7-adc8-4bfa-9e1b-a87ca23a5bb9
+2026-12-15 09:23:05,475 INFO codeguardian.a2a a2a task agent=scanner-agent skill=scan_files correlation_id=3b5d1eed-5540-4593-8909-a646477da8ea task=d046b04f-731c-4ae2-817a-27a766169e76
+INFO:     127.0.0.1:59694 - "GET /.well-known/agent-card.json HTTP/1.1" 200 OK
+2026-12-15 09:23:05,507 INFO codeguardian.a2a a2a task agent=scanner-agent skill=scan_files correlation_id=3b5d1eed-5540-4593-8909-a646477da8ea task=4805f030-0ae3-47af-bcc3-bb2139270bb2
+2026-12-15 09:23:10,489 INFO httpx2 HTTP Request: POST https://keerthana-aifoundry.cognitiveservices.azure.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-15 09:23:10,532 INFO httpx2 HTTP Request: POST https://keerthana-aifoundry.cognitiveservices.azure.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-15 09:23:11,017 INFO httpx2 HTTP Request: POST https://keerthana-aifoundry.cognitiveservices.azure.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-15 09:23:13,397 INFO httpx2 HTTP Request: POST https://keerthana-aifoundry.cognitiveservices.azure.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-15 09:23:13,406 INFO codeguardian.a2a a2a done agent=scanner-agent skill=scan_files correlation_id=3b5d1eed-5540-4593-8909-a646477da8ea seconds=7.9
+INFO:     127.0.0.1:59694 - "POST / HTTP/1.1" 200 OK
+2026-12-15 09:23:13,448 INFO httpx2 HTTP Request: POST https://keerthana-aifoundry.cognitiveservices.azure.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-15 09:23:13,457 INFO codeguardian.a2a a2a done agent=scanner-agent skill=scan_files correlation_id=3b5d1eed-5540-4593-8909-a646477da8ea seconds=8.0
+INFO:     127.0.0.1:59691 - "POST / HTTP/1.1" 200 OK
+2026-12-15 09:23:14,535 INFO httpx2 HTTP Request: POST https://keerthana-aifoundry.cognitiveservices.azure.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-15 09:23:19,881 INFO httpx2 HTTP Request: POST https://keerthana-aifoundry.cognitiveservices.azure.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-15 09:23:19,892 INFO codeguardian.a2a a2a done agent=scanner-agent skill=scan_files correlation_id=3b5d1eed-5540-4593-8909-a646477da8ea seconds=14.4
+INFO:     127.0.0.1:59693 - "POST / HTTP/1.1" 200 OK

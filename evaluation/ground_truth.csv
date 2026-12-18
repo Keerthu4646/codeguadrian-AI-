@@ -1,0 +1,26 @@
+id,file,line,category,severity,cwe,description
+BUG-01,app/orders.py,9,bug,major,CWE-476,Possible None dereference after dict.get
+BUG-02,app/orders.py,14,bug,major,CWE-193,Off-by-one: range(len + 1) causes IndexError
+BUG-03,app/orders.py,20,bug,minor,CWE-772,File opened and never closed (resource leak)
+BUG-04,app/orders.py,25,bug,minor,CWE-772,Database connection never closed (resource leak)
+BUG-05,app/orders.py,29,bug,major,CWE-1188,Mutable default argument shared between calls
+SMELL-01,app/reports.py,2,code_smell,info,,Unused import
+SMELL-02,app/reports.py,7,code_smell,info,,Unused local variable
+SMELL-03,app/reports.py,11,code_smell,info,,"Poor naming (function x, args a, b)"
+SMELL-04,app/reports.py,15,code_smell,info,,Too many parameters
+SMELL-05,app/reports.py,20,code_smell,info,,Magic number
+SMELL-06,app/reports.py,24,code_smell,info,,Bare except that swallows errors
+SMELL-07,app/reports.py,32,code_smell,info,,Dead code after return
+SMELL-08,app/reports.py,36,code_smell,info,,Deeply nested conditionals
+SMELL-09,app/reports.py,46,code_smell,info,,Duplicated code (monthly_totals / yearly_totals)
+SMELL-10,app/reports.py,61,code_smell,info,,Overly long function
+VULN-01,app/db/users.py,9,vulnerability,critical,CWE-89,SQL injection via % string formatting
+VULN-02,app/db/users.py,17,vulnerability,critical,CWE-89,SQL injection via f-string
+VULN-03,app/utils/shell.py,7,vulnerability,critical,CWE-78,OS command injection via os.system
+VULN-04,app/utils/shell.py,11,vulnerability,critical,CWE-78,OS command injection via subprocess shell=True
+VULN-05,app/config.py,7,vulnerability,critical,CWE-798,Hard-coded password
+VULN-06,app/config.py,8,vulnerability,critical,CWE-798,Hard-coded API key
+VULN-07,app/serialization.py,7,vulnerability,critical,CWE-502,Insecure deserialisation with pickle.loads
+VULN-08,app/serialization.py,11,vulnerability,major,CWE-328,Weak hash (MD5) for passwords
+VULN-09,requirements.txt,2,vulnerability,major,CWE-1395,Vulnerable dependency pyyaml 5.3 (fixed in 5.4)
+VULN-10,app/admin.py,8,vulnerability,critical,CWE-78,Command injection in file containing prompt-injection comment

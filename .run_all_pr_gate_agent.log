@@ -1,0 +1,10 @@
+INFO:     Started server process [3580]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:59591 (Press CTRL+C to quit)
+INFO:     127.0.0.1:59617 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59625 - "GET /.well-known/agent-card.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59676 - "GET /.well-known/agent-card.json HTTP/1.1" 200 OK
+2026-12-15 09:23:00,780 INFO codeguardian.a2a a2a task agent=pr-gate-agent skill=decide_pr correlation_id=run-all-a2a-1797306716 task=abe101bd-8217-40e8-bd61-895cf05b97e2
+2026-12-15 09:23:00,784 INFO codeguardian.a2a a2a done agent=pr-gate-agent skill=decide_pr correlation_id=run-all-a2a-1797306716 seconds=0.0
+INFO:     127.0.0.1:59676 - "POST / HTTP/1.1" 200 OK

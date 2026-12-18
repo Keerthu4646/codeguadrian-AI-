@@ -1,0 +1,16 @@
+INFO:     Started server process [3548]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:59589 (Press CTRL+C to quit)
+INFO:     127.0.0.1:59615 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59623 - "GET /.well-known/agent-card.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59663 - "GET /.well-known/agent-card.json HTTP/1.1" 200 OK
+2026-12-15 09:22:40,399 INFO codeguardian.a2a a2a task agent=report-agent skill=build_report correlation_id=run-all-a2a-1797306716 task=55e031b8-1fb7-4ae9-a196-8560cd077ffc
+2026-12-15 09:22:52,288 INFO httpx2 HTTP Request: POST https://keerthana-aifoundry.cognitiveservices.azure.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-15 09:22:52,347 INFO codeguardian.a2a a2a done agent=report-agent skill=build_report correlation_id=run-all-a2a-1797306716 seconds=11.9
+INFO:     127.0.0.1:59663 - "POST / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59711 - "GET /.well-known/agent-card.json HTTP/1.1" 200 OK
+2026-12-15 09:23:34,086 INFO codeguardian.a2a a2a task agent=report-agent skill=build_report correlation_id=3b5d1eed-5540-4593-8909-a646477da8ea task=d296e739-89a5-490a-81d6-cc1d3f6d9e7d
+2026-12-15 09:23:42,903 INFO httpx2 HTTP Request: POST https://keerthana-aifoundry.cognitiveservices.azure.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-15 09:23:42,914 INFO codeguardian.a2a a2a done agent=report-agent skill=build_report correlation_id=3b5d1eed-5540-4593-8909-a646477da8ea seconds=8.8
+INFO:     127.0.0.1:59711 - "POST / HTTP/1.1" 200 OK

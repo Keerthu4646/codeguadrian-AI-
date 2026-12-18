@@ -1,0 +1,16 @@
+INFO:     Started server process [1152]
+INFO:     Waiting for application startup.
+[12/15/26 09:21:55] INFO     StreamableHTTP      streamable_http_manager.py:164
+                             session manager                                   
+                             started                                           
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:59594 (Press CTRL+C to quit)
+[12/15/26 09:21:56] INFO     Created new         streamable_http_manager.py:330
+                             transport with                                    
+                             session ID:                                       
+                             d57ca31bc73843b2a5f                               
+                             55fbdc7ae287f                                     
+INFO:     127.0.0.1:59620 - "GET /mcp HTTP/1.1" 406 Not Acceptable
+                    INFO     Terminating session:        streamable_http.py:831
+                             d57ca31bc73843b2a5f55fbdc7a                       
+                             e287f                                             
